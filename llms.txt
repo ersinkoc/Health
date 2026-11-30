@@ -41,10 +41,10 @@ const server = await health.serve({
 
 ### Endpoints
 
-- `GET /health` - Full health status
-- `GET /ready` - Kubernetes readiness
+- `GET /health` - Full health status (200, or 503 when unhealthy)
+- `GET /ready` - Kubernetes readiness (200 `{ready:true}` or 503 `{ready:false, failed:[...]}`)
 - `GET /live` - Kubernetes liveness
-- `GET /metrics` - Prometheus metrics
+- `GET /metrics` - Prometheus metrics (JSON with `Accept: application/json`)
 
 ### Core Plugins
 
@@ -104,6 +104,8 @@ npx @oxog/health check http://localhost:9000/health
 | `interval` | string/number | '30s' | Check interval |
 | `checks` | object | {} | Health check definitions |
 | `thresholds` | object | {healthy:80, degraded:50} | Score thresholds |
+| `concurrency` | number | 0 (unlimited) | Max checks running at once |
+| `cacheTtl` | number | 0 | Reuse check results for this many ms |
 
 ## Check Configuration
 
@@ -119,6 +121,9 @@ npx @oxog/health check http://localhost:9000/health
 ```
 
 ## Check Result
+
+A handler may also return nothing / `true` / any other value (healthy) or
+`false` (unhealthy). Throwing, rejecting or timing out reports `unhealthy`.
 
 ```typescript
 {

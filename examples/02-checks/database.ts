@@ -5,6 +5,7 @@
  */
 
 import { health } from '@oxog/health';
+import type { CheckResult } from '@oxog/health';
 
 // Mock PostgreSQL client
 const pgClient = {
@@ -17,7 +18,7 @@ const pgClient = {
   end: async () => {},
 };
 
-async function checkDatabase(): Promise<{ status: 'healthy' | 'unhealthy'; latency: number; metadata?: Record<string, unknown> }> {
+async function checkDatabase(): Promise<CheckResult> {
   const start = Date.now();
   try {
     await pgClient.query('SELECT 1');

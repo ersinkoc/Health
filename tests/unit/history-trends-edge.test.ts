@@ -8,11 +8,8 @@ import { runnerPlugin } from '../../src/plugins/core/runner.js';
 import { historyPlugin } from '../../src/plugins/optional/history.js';
 
 describe('History Trends Edge Cases', () => {
-  // Note: In the history plugin, entries are pushed (appended) to the array.
-  // The plugin slices: recent = entries.slice(0, mid), older = entries.slice(mid)
-  // So the FIRST entries (index 0) are actually the OLDEST chronologically,
-  // but the plugin considers them "recent" for comparison.
-  // This means to trigger "improving": recent (first half) should have higher success rate
+  // Entries are appended in chronological order: the first half is the older
+  // one, the second half the most recent one.
 
   it('should detect improving trend', async () => {
     const kernel = createHealthKernel({ port: 0 });
@@ -24,20 +21,20 @@ describe('History Trends Edge Cases', () => {
 
     const context = kernel.getContext();
 
-    // First half entries with success (will be "recent" in the algorithm)
-    for (let i = 0; i < 5; i++) {
-      kernel.emit('check:completed', {
-        name: 'improvingCheck',
-        result: { status: 'healthy' },
-        duration: 100,
-      });
-    }
-
-    // Second half entries with failures (will be "older" in the algorithm)
+    // Older entries: failures
     for (let i = 0; i < 5; i++) {
       kernel.emit('check:completed', {
         name: 'improvingCheck',
         result: { status: 'unhealthy' },
+        duration: 100,
+      });
+    }
+
+    // Recent entries: successes
+    for (let i = 0; i < 5; i++) {
+      kernel.emit('check:completed', {
+        name: 'improvingCheck',
+        result: { status: 'healthy' },
         duration: 100,
       });
     }
@@ -58,20 +55,20 @@ describe('History Trends Edge Cases', () => {
 
     const context = kernel.getContext();
 
-    // First half entries with failures (will be "recent" in the algorithm)
-    for (let i = 0; i < 5; i++) {
-      kernel.emit('check:completed', {
-        name: 'degradingCheck',
-        result: { status: 'unhealthy' },
-        duration: 100,
-      });
-    }
-
-    // Second half entries with success (will be "older" in the algorithm)
+    // Older entries: successes
     for (let i = 0; i < 5; i++) {
       kernel.emit('check:completed', {
         name: 'degradingCheck',
         result: { status: 'healthy' },
+        duration: 100,
+      });
+    }
+
+    // Recent entries: failures
+    for (let i = 0; i < 5; i++) {
+      kernel.emit('check:completed', {
+        name: 'degradingCheck',
+        result: { status: 'unhealthy' },
         duration: 100,
       });
     }

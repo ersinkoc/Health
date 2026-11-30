@@ -2,7 +2,7 @@
  * @oxog/health - HTTP Plugin Request Health Event Coverage Tests
  */
 
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { createHealthKernel } from '../../src/kernel.js';
 import { httpPlugin } from '../../src/plugins/core/http.js';
 import { runnerPlugin } from '../../src/plugins/core/runner.js';
@@ -15,12 +15,6 @@ describe('HTTP Plugin request:health Event', () => {
     kernel.use(httpPlugin);
     kernel.use(runnerPlugin);
     kernel.use(aggregatorPlugin);
-
-    // Listen for the request:health event response
-    let healthResponse: unknown = null;
-    kernel.on('request:health', (data) => {
-      healthResponse = data;
-    });
 
     await kernel.init();
 

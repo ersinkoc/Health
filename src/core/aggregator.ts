@@ -78,7 +78,6 @@ export class Aggregator {
     let totalWeight = 0;
     let weightedScore = 0;
     let hasCriticalFailure = false;
-    let allCriticalHealthy = true;
 
     for (const [name, runResult] of results) {
       const result = runResult.result;
@@ -87,9 +86,6 @@ export class Aggregator {
       // Check if this is a critical check that failed
       if (result.critical && result.status === 'unhealthy') {
         hasCriticalFailure = true;
-        allCriticalHealthy = false;
-      } else if (result.critical && result.status === 'healthy') {
-        // Critical check passed, continue
       }
 
       // Calculate score for this check

@@ -289,25 +289,21 @@ export async function mapLimit<T, R>(
   concurrency: number,
   fn: (item: T, index: number) => Promise<R>
 ): Promise<R[]> {
-  const results: R[] = [];
-  const executing: Promise<unknown>[] = [];
+  const results: R[] = new Array<R>(items.length);
+  const limit = Math.max(1, Math.min(Math.floor(concurrency) || 1, items.length || 1));
+  let next = 0;
 
-  for (let i = 0; i < items.length; i++) {
-    const item = items[i];
-    const promise = Promise.resolve().then(() => fn(item, i));
-    results.push(promise as unknown as R);
-    executing.push(promise);
-
-    if (executing.length >= concurrency) {
-      await Promise.race(executing);
-      const index = executing.findIndex((p) => p === promise);
-      if (index !== -1) {
-        executing.splice(index, 1);
-      }
+  // Each worker pulls the next index until the list is exhausted, so at most
+  // `limit` calls of `fn` are pending at any time and every result is awaited.
+  const worker = async (): Promise<void> => {
+    while (next < items.length) {
+      const index = next++;
+      results[index] = await fn(items[index] as T, index);
     }
-  }
+  };
 
-  return Promise.all(results);
+  await Promise.all(Array.from({ length: limit }, () => worker()));
+  return results;
 }
 
 /**
@@ -325,7 +321,7 @@ export async function sequential<T, R>(
   const results: R[] = [];
 
   for (let i = 0; i < fns.length; i++) {
-    const result = await fns[i]();
+    const result = await (fns[i] as () => Promise<T>)();
     results.push(mapper ? mapper(result, i) : (result as unknown as R));
   }
 
@@ -385,16 +381,16 @@ export function promisify<T, Args extends unknown[]>(
   fn: (callback: (error: Error | null, result?: T) => void) => void
 ): (...args: Args) => Promise<T>;
 
-export function promisify<T, A, B>(
+export function promisify<T, A>(
   fn: (a: A, b: (error: Error | null, result?: T) => void) => void
 ): (a: A) => Promise<T>;
 
 export function promisify<T>(
-  fn: (callback: (error: Error | null, result?: T) => void) => void
-): () => Promise<T> {
+  fn: (...args: never[]) => void
+): (...args: unknown[]) => Promise<T> {
   return (...args: unknown[]): Promise<T> => {
     return new Promise((resolve, reject) => {
-      fn(...args, (error, result) => {
+      (fn as (...a: unknown[]) => void)(...args, (error: Error | null, result?: T) => {
         if (error) {
           reject(error);
         } else {
@@ -420,7 +416,7 @@ export async function forEachAsync<T>(
   fn: (item: T, index: number) => Promise<void>
 ): Promise<void> {
   for (let i = 0; i < items.length; i++) {
-    await fn(items[i], i);
+    await fn(items[i] as T, i);
   }
 }
 
@@ -441,7 +437,7 @@ export async function reduceAsync<T, R>(
   let accumulator = initialValue;
 
   for (let i = 0; i < items.length; i++) {
-    accumulator = await fn(accumulator, items[i], i);
+    accumulator = await fn(accumulator, items[i] as T, i);
   }
 
   return accumulator;

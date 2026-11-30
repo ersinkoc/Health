@@ -9,13 +9,35 @@ import type { Plugin, HealthContext, CheckConfig, CheckResult } from '../../type
 import type { RunOptions } from '../../core/check-runner.js';
 import { createCheckRunner } from '../../core/check-runner.js';
 import { IntervalParser } from '../../core/interval-parser.js';
+import { redactSecrets } from '../../errors.js';
 
 // ============================================================================
 // Types
 // ============================================================================
 
-// Module-level interval tracker for cleanup
-const activeIntervals = new Set<ReturnType<typeof setInterval>>();
+// Interval timers per kernel context, so destroying one kernel does not stop
+// the checks of another kernel that uses the same plugin object.
+const contextIntervals = new WeakMap<object, Set<ReturnType<typeof setInterval>>>();
+const allIntervals = new Set<ReturnType<typeof setInterval>>();
+
+/** Largest delay accepted by setInterval (about 24.8 days). */
+const MAX_TIMER_DELAY = 2_147_483_647;
+
+function clearIntervals(context?: object): void {
+  const timers = context ? contextIntervals.get(context) : allIntervals;
+  if (!timers) {
+    return;
+  }
+  for (const timer of Array.from(timers)) {
+    clearInterval(timer);
+    allIntervals.delete(timer);
+  }
+  if (context) {
+    contextIntervals.delete(context);
+  } else {
+    allIntervals.clear();
+  }
+}
 
 /**
  * Extended context with runner methods.
@@ -115,12 +137,10 @@ export const runnerPlugin: Plugin<HealthContext> = {
     runnerContext.logger.info(`Runner plugin initialized with ${runnerContext.checks.size} checks`);
   },
 
-  onDestroy() {
-    // Clear all active intervals
-    for (const interval of activeIntervals) {
-      clearInterval(interval);
-    }
-    activeIntervals.clear();
+  onDestroy(context?: HealthContext) {
+    // Clear the interval timers of the kernel being destroyed (all timers
+    // when called without a context, as in previous versions).
+    clearIntervals(context);
   },
 };
 
@@ -141,7 +161,6 @@ function normalizeCheckConfig(
       timeout: options.timeout,
       retries: options.retries,
       critical: false,
-      weight: 100,
     };
   }
 
@@ -150,7 +169,7 @@ function normalizeCheckConfig(
     timeout: check.timeout ?? options.timeout,
     retries: check.retries ?? options.retries,
     critical: check.critical ?? false,
-    weight: check.weight ?? 100,
+    weight: check.weight,
     interval: check.interval,
   };
 }
@@ -161,32 +180,68 @@ function normalizeCheckConfig(
 function startIntervalChecks(context: RunnerContext): void {
   const globalInterval = context.options.interval ?? '30s';
   const globalIntervalMs = context.intervalParser.parse(globalInterval).milliseconds;
+  const timers = contextIntervals.get(context) ?? new Set<ReturnType<typeof setInterval>>();
+  contextIntervals.set(context, timers);
 
   for (const [name, config] of context.checks) {
-    const intervalMs = config.interval
-      ? context.intervalParser.parse(config.interval).milliseconds
-      : globalIntervalMs;
+    const intervalMs = Math.min(
+      config.interval !== undefined
+        ? context.intervalParser.parse(config.interval).milliseconds
+        : globalIntervalMs,
+      MAX_TIMER_DELAY
+    );
 
+    // An interval of 0 disables periodic execution for the check.
+    if (intervalMs <= 0) {
+      continue;
+    }
+
+    let running = false;
     const timer = setInterval(async () => {
+      // Do not start a new run while the previous one is still pending.
+      if (running) {
+        return;
+      }
+      running = true;
       try {
         const result = await context.runner.run(name, config);
-        context.results.set(name, result.result);
-        context.metrics.checks[name] = updateMetrics(
-          context.metrics.checks[name],
-          result.result
-        );
+        recordResult(context, name, result.result, result.duration);
       } catch (error) {
-        context.logger.error(`Check '${name}' failed:`, error);
+        // A failing check is recorded as unhealthy instead of keeping its
+        // previous (possibly healthy) result.
+        // runner.run only rejects with CheckTimeoutError / CheckFailedError.
+        const message = redactSecrets((error as Error).message);
+        recordResult(context, name, { status: 'unhealthy', error: message }, 0);
+        context.logger.error(`Check '${name}' failed:`, message);
+      } finally {
+        running = false;
       }
     }, intervalMs);
+    timer.unref?.();
 
-    activeIntervals.add(timer);
+    timers.add(timer);
+    allIntervals.add(timer);
   }
 }
 
-/**
- * Update metrics for a check.
- */
+function recordResult(
+  context: RunnerContext,
+  name: string,
+  result: CheckResult,
+  duration: number
+): void {
+  const config = context.checks.get(name);
+  const stored: CheckResult = {
+    ...result,
+    critical: config?.critical ?? result.critical,
+    weight: config?.weight ?? result.weight,
+  };
+  context.results.set(name, stored);
+  context.metrics.checks[name] = updateMetrics(context.metrics.checks[name], stored);
+  // Feeds the history plugin and any other listener.
+  context.events.emit('check:completed', { name, result: stored, duration });
+}
+
 function updateMetrics(
   metrics: { success: number; failure: number; avgLatency: number; lastLatency: number; lastStatus: 'healthy' | 'unhealthy' | 'degraded' } | undefined,
   result: CheckResult
@@ -203,17 +258,6 @@ function updateMetrics(
     lastLatency: latency,
     lastStatus: result.status,
   };
-}
-
-// ============================================================================
-// Extended Context
-// ============================================================================
-
-/**
- * Add intervals property to context.
- */
-interface ExtendedContext extends HealthContext {
-  intervals: ReturnType<typeof setInterval>[];
 }
 
 // ============================================================================

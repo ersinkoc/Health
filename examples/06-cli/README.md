@@ -35,10 +35,11 @@ Options:
   -h, --host <s>     Host to bind to (default: 0.0.0.0)
   -i, --interval <s> Check interval (default: 30s)
   -t, --timeout <n>  Check timeout in ms (default: 5000)
-  --check-db         Enable database check (uses DATABASE_URL)
-  --check-redis      Enable Redis check (uses REDIS_URL)
-  -c, --config <f>   Config file path
   --help             Show help
+
+The CLI server has no checks of its own; register checks with the
+programmatic API. `--config`, `--check-db` and `--check-redis` are not
+supported and are ignored with a warning.
 ```
 
 **check** - Check remote endpoint
@@ -47,7 +48,8 @@ npx @oxog/health check <url> [options]
 
 Options:
   -f, --format <t>  Output format: json | table | minimal
-  -q, --quiet       Only output exit code
+  -q, --quiet       Only output the status (same as --format minimal)
+  -t, --timeout <n> Request timeout in ms (default: 5000)
   --timeout <n>     Request timeout in ms (default: 5000)
   --help            Show help
 ```

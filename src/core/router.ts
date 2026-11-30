@@ -7,7 +7,6 @@
 
 import type { IncomingMessage, ServerResponse } from 'http';
 import type { RequestHandler, Route, RouterConfig } from '../types.js';
-import { notFound } from '../utils/http.js';
 
 // ============================================================================
 // Types
@@ -23,6 +22,14 @@ export interface RouteMatch {
   params: Record<string, string>;
   /** Captured groups from regex */
   captures: RegExpExecArray | null;
+}
+
+/**
+ * Remove the query string and fragment from a request URL.
+ */
+function stripQuery(url: string): string {
+  const end = url.search(/[?#]/);
+  return end === -1 ? url : url.slice(0, end) || '/';
 }
 
 // ============================================================================
@@ -151,7 +158,7 @@ export class Router {
    * @returns Route match result or null if not found
    */
   match(method: string, url: string): RouteMatch | null {
-    const normalizedUrl = this.normalizePath(url);
+    const normalizedUrl = this.normalizePath(stripQuery(url));
     const routes = this.routes.get(method.toUpperCase());
 
     if (!routes) {
@@ -176,7 +183,7 @@ export class Router {
    * @returns Route match result or null if not found
    */
   matchAny(url: string): RouteMatch | null {
-    const normalizedUrl = this.normalizePath(url);
+    const normalizedUrl = this.normalizePath(stripQuery(url));
 
     for (const routes of this.routes.values()) {
       for (const route of routes) {

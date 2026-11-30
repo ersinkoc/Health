@@ -389,6 +389,7 @@ describe('promise.ts - Utilities', () => {
     it('should pass arguments to wrapped function', async () => {
       const safeFn = safe(async (a: number, b: number) => a + b);
       const [error, result] = await safeFn(3, 4);
+      expect(error).toBeNull();
       expect(result).toBe(7);
     });
   });

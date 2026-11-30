@@ -5,6 +5,83 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-11-30
+
+### Fixed
+
+- **ESM and the `health` CLI could not start a server.** `serve()`/`start()`
+  used `require('http')`, which throws `Dynamic require of "http" is not
+  supported` in the ESM build and in the `health` bin (`npx @oxog/health
+  serve`). Only CommonJS `require('@oxog/health')` worked.
+- `health.check()` dropped checks that threw, rejected or timed out from the
+  result and could report `healthy`; it also ignored `critical` and `weight`.
+  The same applied to `CheckRunner.runAll()` / `runChecks()` (parallel mode),
+  which now return failing checks as `unhealthy` results in both parallel and
+  sequential mode (sequential mode used to reject).
+- Configured check `weight`s (and per-check `interval`s) were ignored by the
+  server; every check got an equal share of the score.
+- A timed-out check was reported as `CHECK_FAILED` ("Promise timed out") and
+  retried, so a hanging dependency held `/health` for
+  `timeout × (retries + 1)` plus back-off. Timeouts now fail with
+  `CheckTimeoutError` (`CHECK_TIMEOUT`) after one attempt.
+- Failure messages were wrapped twice (`Check 'x' failed: Check 'x' failed: ...`).
+- A handler resolving with a value that is not a `CheckResult` (e.g. `'PONG'`
+  from `redis.ping()`, as in the docs' `database: () => db.ping()`) was scored
+  unhealthy with no status; it is now healthy.
+- Routes did not match when the URL had a query string (`/health?x=1` → 404),
+  and a `basePath` without a trailing slash (`'/api'`) registered `/apihealth`.
+- `runWithConcurrency()` returned before most checks finished and lost their
+  results; the internal `mapLimit` helper did not bound concurrency.
+- Check names containing `"`, `\` or newlines could inject lines into the
+  Prometheus output; label values are now escaped.
+- `health.checkRemote()` left its timer running after a failed request (keeping
+  the process alive for the whole timeout), did not apply the timeout to the
+  response body, and ignored the documented `fetch` option.
+- `kernel.destroy()` did not close the server started by `httpPlugin` /
+  `httpPluginWithOptions`.
+- `runnerPlugin`: failing interval checks kept their previous (possibly
+  healthy) result, `check:completed` was never emitted (so `historyPlugin`
+  recorded nothing), destroying one kernel stopped the timers of every other
+  kernel, and `interval: 0` fell back to the global interval.
+- `historyPlugin` trends were inverted (`improving` reported as `degrading`).
+- `server.start()` could not be retried after a failed listen (e.g.
+  `EADDRINUSE`): it kept answering "Server is already started".
+- `VERSION` and `health --version` reported `1.0.0`.
+- `health check` had no request timeout and crashed on responses without
+  `checks`; `--quiet` did nothing.
+
+### Added
+
+- `ServeOptions.concurrency` (max checks running at once) and
+  `ServeOptions.cacheTtl` (reuse results for N ms).
+- Concurrent `/health`, `/ready`, `/metrics` requests share one run of the
+  checks, and a check never runs twice at the same time.
+- `/ready` answers `503 {"ready": false, "failed": [...]}` (as documented) and
+  `503` while `server.close()` is in progress.
+- `health_check_total{name}` in `/metrics` counts real executions.
+- `CheckRunner.runSafe()`; type exports `CheckResult`, `CheckStatus`,
+  `HealthContext`, `EventBus`, `Logger`, `Metrics`, `CheckMetrics`.
+- `Plugin.onDestroy` receives the kernel context.
+
+### Changed
+
+- `GET /health` (and `/status`) answers **503 when the status is
+  `unhealthy`** instead of always 200. Degraded stays 200. Clients that treat
+  any non-2xx as an error (load balancers, `curl -f`) now see unhealthy
+  services as down; `health check` and `checkRemote()` still read the body.
+- Error messages in responses have passwords in URLs and `password=`/`token=`
+  style values replaced with `***`.
+- Responses carry `Cache-Control: no-store`; `server.close()` also closes idle
+  keep-alive connections; interval timers are `unref()`ed.
+- The metrics plugin's `formatPrometheusMetrics` no longer emits
+  `health_check_total` with random placeholder values.
+- `--config`, `--check-db` and `--check-redis` were never implemented; they
+  are removed from `--help` and print a warning when used.
+- Packaging: shared code is emitted once (code splitting), so `@oxog/health`
+  and `@oxog/health/plugins` export the same plugin objects; `./package.json`
+  is exported. Release checks run lint, typecheck, tests with coverage, build
+  and an install test of the packed archive.
+
 ## [1.0.1] - 2025-01-08
 
 ### Changed

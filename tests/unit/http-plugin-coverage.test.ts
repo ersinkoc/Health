@@ -2,7 +2,7 @@
  * @oxog/health - HTTP Plugin Coverage Tests
  */
 
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { createHealthKernel } from '../../src/kernel.js';
 import { httpPlugin } from '../../src/plugins/core/http.js';
 import { runnerPlugin } from '../../src/plugins/core/runner.js';

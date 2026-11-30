@@ -43,7 +43,7 @@ describe('CLI Entry Point - src/cli.ts', () => {
     const { main } = await import('../../src/plugins/optional/cli.js');
     await main();
 
-    expect(consoleSpy).toHaveBeenCalledWith('@oxog/health v1.0.0');
+    expect(consoleSpy).toHaveBeenCalledWith('@oxog/health v1.1.0');
     consoleSpy.mockRestore();
   });
 

@@ -2,8 +2,8 @@
  * @oxog/health - Kernel Tests
  */
 
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { Kernel, createHealthKernel, createKernel } from '../../src/kernel.js';
+import { describe, it, expect, vi } from 'vitest';
+import { createHealthKernel, createKernel } from '../../src/kernel.js';
 import type { Plugin, HealthContext } from '../../src/types.js';
 
 describe('Kernel', () => {

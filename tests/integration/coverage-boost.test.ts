@@ -1,7 +1,7 @@
 /**
  * Coverage boost tests - covers all remaining uncovered lines
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { createHealthKernel } from '../../src/kernel.js';
 import { httpPlugin, httpPluginWithOptions } from '../../src/plugins/core/http.js';
 import { runnerPlugin, runnerPluginWithOptions } from '../../src/plugins/core/runner.js';
@@ -51,7 +51,7 @@ describe('Plugin Coverage - Runner Plugin', () => {
     const config = context.checks.get('simple');
     expect(config).toBeDefined();
     expect(config?.critical).toBe(false);
-    expect(config?.weight).toBe(100);
+    expect(config?.weight).toBeUndefined();
 
     await kernel.destroy();
   });

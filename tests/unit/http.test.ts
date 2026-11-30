@@ -152,11 +152,11 @@ describe('http.ts - Request Utilities', () => {
       expect(parseAcceptHeader(req)).toBe('text');
     });
 
-    it('should return */* for unknown types', () => {
+    it('should return any for unknown types', () => {
       const req = {
         headers: { accept: 'image/png' },
       } as unknown as IncomingMessage;
-      expect(parseAcceptHeader(req)).toBe('*/*');
+      expect(parseAcceptHeader(req)).toBe('any');
     });
 
     it('should handle +json suffix', () => {

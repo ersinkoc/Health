@@ -2,7 +2,7 @@
  * @oxog/health - Integration Tests
  */
 
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, afterEach } from 'vitest';
 import { serve, createServer } from '../../src/core/server.js';
 import type { HealthServer } from '../../src/types.js';
 

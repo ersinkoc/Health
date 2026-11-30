@@ -286,7 +286,7 @@ export function daysToMs(days: number): number {
  * ```
  */
 export function createTimer(): { start: number; elapsed: () => number; reset: () => number } {
-  const start = Date.now();
+  let start = Date.now();
 
   return {
     get start(): number {
@@ -296,9 +296,9 @@ export function createTimer(): { start: number; elapsed: () => number; reset: ()
       return Date.now() - start;
     },
     reset: (): number => {
-      const elapsed = Date.now() - start;
-      // Reset by creating a new timer context (closure captures new start)
-      Object.defineProperty(this, 'start', { value: Date.now() });
+      const now = Date.now();
+      const elapsed = now - start;
+      start = now;
       return elapsed;
     },
   };

@@ -5,7 +5,6 @@
 import { describe, it, expect } from 'vitest';
 import { createCheckRunner } from '../../src/core/check-runner.js';
 import type { CheckConfig } from '../../src/types.js';
-import { sleep } from '../../src/utils/promise.js';
 
 describe('CheckRunner runWithConcurrency', () => {
   it('should run a single check with concurrency', async () => {

@@ -3,7 +3,7 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { Aggregator, createAggregator } from '../../src/core/aggregator.js';
+import { createAggregator } from '../../src/core/aggregator.js';
 import type { CheckResult } from '../../src/types.js';
 import type { RunResult } from '../../src/core/check-runner.js';
 

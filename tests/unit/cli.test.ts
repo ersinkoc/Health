@@ -131,7 +131,7 @@ describe('cli.ts - CLI Commands', () => {
     it('should display version', () => {
       const consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
       displayVersion();
-      expect(consoleSpy).toHaveBeenCalledWith('@oxog/health v1.0.0');
+      expect(consoleSpy).toHaveBeenCalledWith('@oxog/health v1.1.0');
       consoleSpy.mockRestore();
     });
   });
@@ -175,13 +175,16 @@ describe('cli.ts - serveCommand', () => {
     const consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
 
-    // Mock process.on to prevent hanging
+    // Capture the signal handlers instead of installing real ones
+    const handlers = new Map<string, () => void>();
     const originalOn = process.on;
-    process.on = vi.fn();
+    process.on = vi.fn((event: string, handler: () => void) => {
+      handlers.set(event, handler);
+      return process;
+    }) as unknown as typeof process.on;
     const originalOff = process.off;
-    process.off = vi.fn();
+    process.off = vi.fn() as unknown as typeof process.off;
 
-    // Start server but don't wait indefinitely
     const servePromise = serveCommand({
       port: 0, // Random available port
       host: '127.0.0.1',
@@ -189,12 +192,13 @@ describe('cli.ts - serveCommand', () => {
 
     // Give it a moment to start
     await sleep(100);
+    expect(handlers.has('SIGINT')).toBe(true);
+    expect(handlers.has('SIGTERM')).toBe(true);
 
-    // Close the server
-    const kernel = (serveCommand as any).__kernel__;
-    if (kernel) {
-      await kernel.destroy();
-    }
+    // SIGTERM closes the server and resolves the command
+    handlers.get('SIGTERM')?.();
+    await servePromise;
+    expect(consoleSpy.mock.calls[0]?.[0]).toMatch(/^Health server listening on http:\/\/127\.0\.0\.1:\d+$/);
 
     consoleSpy.mockRestore();
     errorSpy.mockRestore();

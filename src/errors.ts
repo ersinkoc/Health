@@ -38,6 +38,27 @@ export const ERROR_CODES = {
 } as const;
 
 /**
+ * Redact credentials from an error message before it is exposed in a health
+ * response: the password in URL user-info (`postgres://user:secret@host`) and
+ * `password=`/`pwd=`/`secret=`/`token=`-style key/value pairs used by
+ * connection strings.
+ *
+ * @example
+ * ```typescript
+ * redactSecrets('connect postgres://app:hunter2@db:5432/app');
+ * // 'connect postgres://app:***@db:5432/app'
+ * ```
+ */
+export function redactSecrets(message: string): string {
+  return message
+    .replace(/([a-z][a-z0-9+.-]{0,31}:\/\/[^\s:/@]{0,256}):[^\s@/]{0,256}@/gi, '$1:***@')
+    .replace(
+      /\b(password|passwd|pwd|secret|token|api[_-]?key|access[_-]?key)(\s*[=:]\s*)("[^"]*"|'[^']*'|[^\s;,&]+)/gi,
+      '$1$2***'
+    );
+}
+
+/**
  * Error code type.
  */
 export type ErrorCode = (typeof ERROR_CODES)[keyof typeof ERROR_CODES];
@@ -127,7 +148,7 @@ export class CheckFailedError extends HealthError {
   /** Name of the check that failed */
   public readonly checkName: string;
   /** Original error */
-  public readonly cause: Error;
+  public override readonly cause: Error;
 
   constructor(checkName: string, cause: Error) {
     super(
@@ -186,7 +207,7 @@ export class PluginError extends HealthError {
   /** Name of the plugin that errored */
   public readonly pluginName: string;
   /** Original error */
-  public readonly cause: Error;
+  public override readonly cause: Error;
 
   constructor(pluginName: string, cause: Error) {
     super(

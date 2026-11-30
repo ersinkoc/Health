@@ -6,14 +6,22 @@
  */
 
 import type { CheckConfig, CheckResult } from '../types.js';
-import { timeout, retryWithDelay, sleep } from '../utils/promise.js';
-import { measureTime, measureTimeSync } from '../utils/time.js';
+import { timeout, sleep, mapLimit } from '../utils/promise.js';
+import { measureTime } from '../utils/time.js';
 import {
   CheckTimeoutError,
   CheckFailedError,
   checkTimeout,
   checkFailed,
+  redactSecrets,
 } from '../errors.js';
+
+const VALID_STATUSES: ReadonlySet<unknown> = new Set(['healthy', 'unhealthy', 'degraded']);
+
+/** Normalize a retry count: negative, fractional or non-numeric values are clamped. */
+function retryCount(value: number): number {
+  return Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
+}
 
 // ============================================================================
 // Types
@@ -45,6 +53,11 @@ export interface RunOptions {
   parallel?: boolean;
   /** Stop on first failure */
   stopOnFailure?: boolean;
+  /**
+   * Maximum number of checks executed at the same time when `parallel` is
+   * true (default: unlimited).
+   */
+  concurrency?: number;
 }
 
 // ============================================================================
@@ -92,18 +105,58 @@ export class CheckRunner {
    */
   async run(name: string, config: CheckConfig): Promise<RunResult> {
     const timeoutMs = config.timeout ?? this.defaultTimeout;
-    const retries = config.retries ?? this.defaultRetries;
+    const retries = retryCount(config.retries ?? this.defaultRetries);
 
+    const counter = { attempts: 0 };
     const { result, time: duration } = await measureTime(() =>
-      this.executeWithRetry(name, config.handler, timeoutMs, retries)
+      this.executeWithRetry(name, config.handler, timeoutMs, retries, counter)
     );
 
     return {
       name,
       result,
       duration,
-      attempts: 1,
+      attempts: counter.attempts,
     };
+  }
+
+  /**
+   * Run a single health check and never reject: a check that throws, rejects
+   * or times out is reported as an `unhealthy` result carrying the error
+   * message (with credentials in URLs/connection strings redacted).
+   *
+   * @param name - Check name
+   * @param config - Check configuration
+   * @returns Execution result
+   */
+  async runSafe(name: string, config: CheckConfig): Promise<RunResult> {
+    const timeoutMs = config.timeout ?? this.defaultTimeout;
+    const retries = retryCount(config.retries ?? this.defaultRetries);
+    const counter = { attempts: 0 };
+    const start = Date.now();
+    try {
+      const result = await this.executeWithRetry(
+        name,
+        config.handler,
+        timeoutMs,
+        retries,
+        counter
+      );
+      return { name, result, duration: Date.now() - start, attempts: counter.attempts };
+    } catch (error) {
+      const duration = Date.now() - start;
+      return {
+        name,
+        result: {
+          status: 'unhealthy',
+          // executeWithRetry only throws CheckTimeoutError / CheckFailedError.
+          error: redactSecrets((error as Error).message),
+          latency: duration,
+        },
+        duration,
+        attempts: counter.attempts,
+      };
+    }
   }
 
   /**
@@ -125,41 +178,28 @@ export class CheckRunner {
     checks: Map<string, CheckConfig>,
     options: RunOptions = {}
   ): Promise<Map<string, RunResult>> {
-    const { parallel = true, stopOnFailure = false } = options;
+    const { parallel = true, stopOnFailure = false, concurrency } = options;
     const results = new Map<string, RunResult>();
 
     if (parallel) {
-      // Run all checks in parallel
-      const promises: Promise<void>[] = [];
-
-      for (const [name, config] of checks) {
-        const promise = this.run(name, config).then((result) => {
-          results.set(name, result);
-          if (stopOnFailure && result.result.status === 'unhealthy') {
-            throw new Error(`Check '${name}' failed`);
-          }
-        });
-        promises.push(promise);
+      // Failing checks are reported as unhealthy results instead of being
+      // dropped from the result map.
+      const limit = concurrency && concurrency > 0 ? concurrency : checks.size;
+      const entries = Array.from(checks.entries());
+      const settled = await mapLimit(entries, Math.max(1, limit), ([name, config]) =>
+        this.runSafe(name, config)
+      );
+      for (const result of settled) {
+        results.set(result.name, result);
       }
-
-      await Promise.allSettled(promises);
     } else {
       // Run checks sequentially
       for (const [name, config] of checks) {
-        const result = await this.run(name, config);
+        const result = await this.runSafe(name, config);
         results.set(name, result);
         if (stopOnFailure && result.result.status === 'unhealthy') {
           break;
         }
-      }
-    }
-
-    // Update attempts count
-    for (const [name, config] of checks) {
-      const result = results.get(name);
-      if (result) {
-        const retries = config.retries ?? this.defaultRetries;
-        (result as unknown as { attempts: number }).attempts = Math.min(retries + 1, 1);
       }
     }
 
@@ -179,27 +219,7 @@ export class CheckRunner {
     concurrency: number,
     options: RunOptions = {}
   ): Promise<Map<string, RunResult>> {
-    const results = new Map<string, RunResult>();
-    const executing: Promise<void>[] = [];
-
-    for (const [name, config] of checks) {
-      const promise = this.run(name, config).then((result) => {
-        results.set(name, result);
-      });
-
-      executing.push(promise);
-
-      if (executing.length >= concurrency) {
-        await Promise.race(executing);
-        const index = executing.findIndex((p) => p === promise);
-        if (index !== -1) {
-          executing.splice(index, 1);
-        }
-      }
-    }
-
-    await Promise.all(executing);
-    return results;
+    return this.runAll(checks, { ...options, parallel: true, concurrency });
   }
 
   /**
@@ -216,10 +236,14 @@ export class CheckRunner {
     timeoutMs: number
   ): Promise<CheckResult> {
     try {
-      const result = await timeout(this.executeHandler(handler), timeoutMs);
+      const result = await timeout(
+        this.executeHandler(handler),
+        timeoutMs,
+        checkTimeout(name, timeoutMs)
+      );
       return this.normalizeResult(result);
     } catch (error) {
-      if (error instanceof CheckTimeoutError) {
+      if (error instanceof CheckTimeoutError || error instanceof CheckFailedError) {
         throw error;
       }
       throw checkFailed(name, error instanceof Error ? error : new Error(String(error)));
@@ -237,13 +261,15 @@ export class CheckRunner {
     name: string,
     handler: CheckConfig['handler'],
     timeoutMs: number,
-    retries: number
+    retries: number,
+    counter: { attempts: number } = { attempts: 0 }
   ): Promise<CheckResult> {
     let attempts = 0;
     let lastError: Error | undefined;
 
     while (attempts <= retries) {
       attempts++;
+      counter.attempts = attempts;
 
       try {
         const result = await this.runOnce(name, handler, timeoutMs);
@@ -251,6 +277,8 @@ export class CheckRunner {
       } catch (error) {
         lastError = error as Error;
 
+        // A timed-out check is not retried: retrying would multiply the time a
+        // hanging dependency can hold up the health endpoint.
         if (error instanceof CheckTimeoutError) {
           throw error;
         }
@@ -262,7 +290,8 @@ export class CheckRunner {
       }
     }
 
-    throw checkFailed(name, lastError!);
+    // runOnce already wraps failures in CheckFailedError; do not wrap twice.
+    throw lastError as Error;
   }
 
   /**
@@ -270,31 +299,31 @@ export class CheckRunner {
    */
   private async executeHandler(
     handler: CheckConfig['handler']
-  ): Promise<CheckResult | void | boolean> {
-    const result = handler();
-
-    if (result instanceof Promise) {
-      return await result;
-    }
-
-    return result;
+  ): Promise<unknown> {
+    return await handler();
   }
 
   /**
    * Normalize a handler result to CheckResult format.
    */
-  private normalizeResult(
-    result: CheckResult | void | boolean
-  ): CheckResult {
-    if (result === undefined || result === true) {
-      return { status: 'healthy' };
-    }
-
+  private normalizeResult(result: unknown): CheckResult {
     if (result === false) {
       return { status: 'unhealthy' };
     }
 
-    return result;
+    // A handler that resolves with an explicit CheckResult keeps its status.
+    if (
+      result !== null &&
+      typeof result === 'object' &&
+      VALID_STATUSES.has((result as { status?: unknown }).status)
+    ) {
+      return result as CheckResult;
+    }
+
+    // Any other resolved value (undefined, true, 'PONG', a driver response
+    // object, ...) means the check completed without throwing: healthy.
+    // Such values are not echoed into the response.
+    return { status: 'healthy' };
   }
 }
 

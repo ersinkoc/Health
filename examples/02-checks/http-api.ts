@@ -5,13 +5,14 @@
  */
 
 import { health } from '@oxog/health';
+import type { CheckResult } from '@oxog/health';
 
 interface ApiResponse {
   status: number;
   data?: { status: string };
 }
 
-async function checkPaymentApi(): Promise<{ status: 'healthy' | 'unhealthy'; latency: number }> {
+async function checkPaymentApi(): Promise<CheckResult> {
   const start = Date.now();
   try {
     // In real usage, use fetch

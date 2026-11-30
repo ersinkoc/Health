@@ -5,6 +5,7 @@ export default defineConfig({
     globals: true,
     environment: 'node',
     include: ['tests/**/*.test.ts'],
+    exclude: ['tests/package/**', 'node_modules/**'],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json', 'html'],
@@ -14,6 +15,7 @@ export default defineConfig({
         'tests/',
         'website/',
         'examples/',
+        'scripts/',
         '*.config.*',
         '**/*.d.ts',
         '**/dist/**',
@@ -21,12 +23,12 @@ export default defineConfig({
         'src/types.ts',           // Type definitions only
         'src/plugins/index.ts',   // Plugin barrel file
       ],
-      all: false,
+      all: true,
       thresholds: {
-        lines: 98,
-        functions: 98,
-        branches: 95,
-        statements: 98,
+        lines: 99,
+        functions: 98.5,
+        branches: 96,
+        statements: 99,
       },
     },
     testTimeout: 10000,

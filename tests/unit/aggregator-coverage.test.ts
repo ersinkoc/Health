@@ -3,7 +3,7 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { createAggregator, Aggregator } from '../../src/core/aggregator.js';
+import { createAggregator } from '../../src/core/aggregator.js';
 import { createHealthKernel } from '../../src/kernel.js';
 import { runnerPlugin } from '../../src/plugins/core/runner.js';
 import { aggregatorPluginWithOptions } from '../../src/plugins/core/aggregator.js';

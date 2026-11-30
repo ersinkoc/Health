@@ -135,8 +135,9 @@ export const historyPlugin: Plugin<HealthContext> = {
 
         // Determine trend (compare recent half to older half)
         const mid = Math.floor(entries.length / 2);
-        const recent = entries.slice(0, mid);
-        const older = entries.slice(mid);
+        // Entries are stored oldest first: the first half is the older one.
+        const older = entries.slice(0, mid);
+        const recent = entries.slice(mid);
 
         const recentSuccessRate = recent.filter((e) => e.result.status === 'healthy').length / recent.length;
         const olderSuccessRate = older.filter((e) => e.result.status === 'healthy').length / older.length;
@@ -247,8 +248,9 @@ export function historyPluginWithOptions(options: {
           const successRate = Math.round((successful / entries.length) * 100);
 
           const mid = Math.floor(entries.length / 2);
-          const recent = entries.slice(0, mid);
-          const older = entries.slice(mid);
+          // Entries are stored oldest first: the first half is the older one.
+          const older = entries.slice(0, mid);
+          const recent = entries.slice(mid);
 
           const recentSuccessRate = recent.filter((e) => e.result.status === 'healthy').length / recent.length;
           const olderSuccessRate = older.filter((e) => e.result.status === 'healthy').length / older.length;

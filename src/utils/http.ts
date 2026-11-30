@@ -140,7 +140,7 @@ export function parseAcceptHeader(req: IncomingMessage): 'json' | 'text' | 'html
     return 'text';
   }
 
-  return '*/*';
+  return 'any';
 }
 
 // ============================================================================
@@ -196,8 +196,11 @@ export function setHeaders(res: ServerResponse, headers: Record<string, string>)
  * json(res, { status: 'healthy' });
  * ```
  */
-export function json(res: ServerResponse, data: unknown): void {
+export function json(res: ServerResponse, data: unknown, statusCode?: number): void {
   res.setHeader('Content-Type', 'application/json');
+  if (statusCode !== undefined) {
+    res.statusCode = statusCode;
+  }
   res.end(JSON.stringify(data));
 }
 

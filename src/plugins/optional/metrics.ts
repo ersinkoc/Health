@@ -73,32 +73,46 @@ export const metricsPlugin: Plugin<HealthContext> = {
 // ============================================================================
 
 /**
- * Format metrics as Prometheus text format.
+ * Escape a Prometheus label value (backslash, double quote and newline).
  */
-export function formatPrometheusMetrics(status: HealthStatus): string {
+export function escapeLabelValue(value: string): string {
+  return value.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, '\\n');
+}
+
+/**
+ * Format metrics as Prometheus text format.
+ *
+ * `health_check_total` is only emitted when execution totals are supplied.
+ */
+export function formatPrometheusMetrics(
+  status: HealthStatus,
+  totals?: ReadonlyMap<string, number> | Record<string, number>
+): string {
   const lines: string[] = [];
 
   // Health check status
-  lines.push('# HELP health_check_status Current health check status (1=healthy, 0=unhealthy)');
+  lines.push('# HELP health_check_status Current health check status (1=healthy, 0.5=degraded, 0=unhealthy)');
   lines.push('# TYPE health_check_status gauge');
   for (const [name, check] of Object.entries(status.checks)) {
     const value = check.status === 'healthy' ? 1 : check.status === 'degraded' ? 0.5 : 0;
-    lines.push(`health_check_status{name="${name}"} ${value}`);
+    lines.push(`health_check_status{name="${escapeLabelValue(name)}"} ${value}`);
   }
 
   // Latency
   lines.push('# HELP health_check_latency_ms Health check latency in milliseconds');
   lines.push('# TYPE health_check_latency_ms gauge');
   for (const [name, check] of Object.entries(status.checks)) {
-    lines.push(`health_check_latency_ms{name="${name}"} ${check.latency || 0}`);
+    lines.push(`health_check_latency_ms{name="${escapeLabelValue(name)}"} ${check.latency || 0}`);
   }
 
-  // Total checks (approximate)
-  lines.push('# HELP health_check_total Total health check executions');
-  lines.push('# TYPE health_check_total counter');
-  for (const [name] of Object.entries(status.checks)) {
-    const total = Math.floor(Math.random() * 1000); // Placeholder
-    lines.push(`health_check_total{name="${name}"} ${total}`);
+  // Total executions (only when the caller tracks them)
+  if (totals) {
+    const entries = totals instanceof Map ? Array.from(totals.entries()) : Object.entries(totals);
+    lines.push('# HELP health_check_total Total health check executions');
+    lines.push('# TYPE health_check_total counter');
+    for (const [name, total] of entries) {
+      lines.push(`health_check_total{name="${escapeLabelValue(name)}"} ${total}`);
+    }
   }
 
   // Health score

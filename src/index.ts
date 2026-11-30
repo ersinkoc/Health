@@ -4,7 +4,6 @@
  * Zero-dependency health check server with Kubernetes-compatible probes and metrics exposure.
  *
  * @packageDocumentation
- * @version 1.0.0
  * @license MIT
  * @author Ersin Koç
  *
@@ -12,15 +11,13 @@
  * ```typescript
  * import { health } from '@oxog/health';
  *
- * const server = health.serve({
+ * const server = await health.serve({
  *   port: 9000,
  *   checks: {
  *     database: () => db.ping(),
  *     redis: () => redis.ping()
  *   }
  * });
- *
- * await server.start();
  * ```
  */
 
@@ -28,8 +25,11 @@ import type {
   ServeOptions,
   CheckHandler,
   CheckConfig,
+  CheckResult,
+  CheckStatus,
   HealthServer,
   HealthStatus,
+  HealthContext,
   OneShotCheckOptions,
   OneShotCheckResult,
   RemoteCheckOptions,
@@ -37,6 +37,10 @@ import type {
   ThresholdConfig,
   Plugin,
   HealthKernel,
+  EventBus,
+  Logger,
+  Metrics,
+  CheckMetrics,
 } from './types.js';
 import { serve, createServer } from './core/server.js';
 import { createCheckRunner, runChecks, simpleCheck } from './core/check-runner.js';
@@ -61,8 +65,11 @@ export type {
   ServeOptions,
   CheckHandler,
   CheckConfig,
+  CheckResult,
+  CheckStatus,
   HealthServer,
   HealthStatus,
+  HealthContext,
   OneShotCheckOptions,
   OneShotCheckResult,
   RemoteCheckOptions,
@@ -70,6 +77,10 @@ export type {
   ThresholdConfig,
   Plugin,
   HealthKernel,
+  EventBus,
+  Logger,
+  Metrics,
+  CheckMetrics,
 };
 
 // ============================================================================
@@ -94,7 +105,7 @@ export const health = {
    *
    * @example
    * ```typescript
-   * const server = health.serve({
+   * const server = await health.serve({
    *   port: 9000,
    *   host: '0.0.0.0',
    *   checks: {
@@ -102,7 +113,6 @@ export const health = {
    *     redis: () => redis.ping()
    *   }
    * });
-   * await server.start();
    * ```
    */
   serve: async (options: ServeOptions): Promise<HealthServer> => {
@@ -133,37 +143,23 @@ export const health = {
 
     const checks = new Map<string, CheckConfig>();
     for (const [name, check] of Object.entries(options.checks)) {
-      if (typeof check === 'function') {
-        checks.set(name, { handler: check });
-      } else {
-        checks.set(name, check);
-      }
+      checks.set(name, typeof check === 'function' ? { handler: check } : check);
     }
 
+    // runAll reports throwing/rejecting/timed-out checks as unhealthy results.
     const results = await runner.runAll(checks, { parallel: options.parallel ?? true });
-    const aggregator = createAggregator();
 
-    const checkResults = new Map<string, { result: { status: string; latency?: number; error?: string }; duration: number }>();
-    for (const [name, result] of results) {
-      checkResults.set(name, {
-        result: {
-          status: result.result.status,
-          latency: result.result.latency,
-          error: result.result.error,
-        },
-        duration: result.duration,
-      });
+    // Carry criticality and weight from the configuration into the results.
+    for (const [name, runResult] of results) {
+      const config = checks.get(name);
+      runResult.result = {
+        ...runResult.result,
+        critical: config?.critical ?? runResult.result.critical,
+        weight: config?.weight ?? runResult.result.weight,
+      };
     }
 
-    const status = aggregator.aggregateSimple(
-      new Map(
-        Array.from(checkResults.entries()).map(([name, { result }]) => [
-          name,
-          { status: result.status as 'healthy' | 'unhealthy' | 'degraded', latency: result.latency, error: result.error },
-        ])
-      ),
-      0
-    );
+    const status = createAggregator().aggregate(results, 0);
 
     return {
       healthy: status.status === 'healthy',
@@ -192,19 +188,19 @@ export const health = {
     options?: RemoteCheckOptions
   ): Promise<RemoteCheckResult> => {
     const startTime = Date.now();
+    const controller = new AbortController();
+    const timeoutMs = options?.timeout ?? 5000;
+    const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+    const doFetch = options?.fetch ?? fetch;
 
     try {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), options?.timeout ?? 5000);
-
-      const response = await fetch(url, {
+      const response = await doFetch(url, {
         signal: controller.signal,
         headers: { Accept: 'application/json' },
       });
 
-      clearTimeout(timeoutId);
-
-      const data = await response.json() as HealthStatus;
+      // The body is read under the same timeout as the request.
+      const data = (await response.json()) as HealthStatus;
       const latency = Date.now() - startTime;
 
       return {
@@ -216,9 +212,15 @@ export const health = {
     } catch (error) {
       return {
         status: 'error',
-        error: (error as Error).message,
+        error: controller.signal.aborted
+          ? `Request timed out after ${timeoutMs}ms`
+          : (error as Error).message,
         latency: Date.now() - startTime,
       };
+    } finally {
+      // Always clear the timer, otherwise a failed request keeps the process
+      // alive until the timeout elapses.
+      clearTimeout(timeoutId);
     }
   },
 
@@ -297,10 +299,7 @@ export { cliMain as main };
 // Version
 // ============================================================================
 
-/**
- * Package version.
- */
-export const VERSION = '1.0.0';
+export { VERSION } from './version.js';
 
 // ============================================================================
 // Default Export (CommonJS compatibility)

@@ -12,9 +12,6 @@ import type {
   EventBus,
   Logger,
   ServeOptions,
-  CheckConfig,
-  CheckResult,
-  Metrics,
 } from './types.js';
 import {
   HealthError,
@@ -258,7 +255,7 @@ export class Kernel<TContext = HealthContext> implements HealthKernel<TContext> 
     for (const plugin of plugins) {
       try {
         if (plugin.onDestroy) {
-          await plugin.onDestroy();
+          await plugin.onDestroy(this.context);
           this.logger.info(`Plugin '${plugin.name}' destroyed`);
         }
       } catch (error) {

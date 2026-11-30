@@ -3,7 +3,7 @@
  * Tests designed to achieve 100% code coverage
  */
 
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, afterEach } from 'vitest';
 import { Router } from '../../src/core/router.js';
 import { serve, createServer } from '../../src/core/server.js';
 import type { HealthServer } from '../../src/types.js';

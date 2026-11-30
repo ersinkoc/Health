@@ -7,7 +7,7 @@
 
 import type { Plugin, HealthContext, CliArgs, HealthStatus, CheckConfig, CheckHandler } from '../../types.js';
 import { serve } from '../../core/server.js';
-import { json, text } from '../../utils/http.js';
+import { VERSION } from '../../version.js';
 
 // ============================================================================
 // Plugin
@@ -149,7 +149,7 @@ export async function serveCommand(options: {
     checks: options.checks as Record<string, CheckConfig> | undefined,
   });
 
-  console.log(`Health server listening on http://${options.host || '0.0.0.0'}:${server.port}`);
+  console.log(`Health server listening on http://${server.host}:${server.port}`);
   console.log('Endpoints:');
   console.log('  GET /health - Full health status');
   console.log('  GET /ready  - Readiness probe');
@@ -160,12 +160,13 @@ export async function serveCommand(options: {
 
   // Keep the process running
   await new Promise<void>((resolve) => {
-    process.on('SIGINT', () => {
-      server.close().then(resolve);
-    });
-    process.on('SIGTERM', () => {
-      server.close().then(resolve);
-    });
+    const shutdown = (): void => {
+      process.off('SIGINT', shutdown);
+      process.off('SIGTERM', shutdown);
+      server.close().then(resolve, resolve);
+    };
+    process.on('SIGINT', shutdown);
+    process.on('SIGTERM', shutdown);
   });
 }
 
@@ -179,11 +180,20 @@ export async function serveCommand(options: {
  */
 export async function checkCommand(
   url: string,
-  format: 'json' | 'table' | 'minimal' = 'table'
+  format: 'json' | 'table' | 'minimal' = 'table',
+  timeoutMs: number = 5000
 ): Promise<void> {
   try {
-    const response = await fetch(url);
+    // Bound the whole request (headers and body) so a stalled endpoint
+    // cannot hang the CLI.
+    const response = await fetch(url, {
+      headers: { Accept: 'application/json' },
+      signal: AbortSignal.timeout(timeoutMs),
+    });
     const data = await response.json() as HealthStatus;
+    if (!data || typeof data !== 'object' || typeof data.status !== 'string') {
+      throw new Error(`Unexpected response from ${url} (HTTP ${response.status})`);
+    }
 
     switch (format) {
       case 'json':
@@ -196,7 +206,7 @@ export async function checkCommand(
         console.log(`Uptime: ${data.uptime}s`);
         console.log('');
         console.log('Checks:');
-        for (const [name, check] of Object.entries(data.checks)) {
+        for (const [name, check] of Object.entries(data.checks ?? {})) {
           const icon = check.status === 'healthy' ? '✓' : check.status === 'degraded' ? '!' : '✗';
           console.log(`  ${icon} ${name}: ${check.status}${check.error ? ` (${check.error})` : ''}`);
         }
@@ -233,12 +243,9 @@ OPTIONS:
   -p, --port <n>     Port to listen on (default: 9000)
   -h, --host <s>     Host to bind to (default: 0.0.0.0)
   -i, --interval <s> Check interval (default: 30s)
-  -t, --timeout <n>  Check timeout in ms (default: 5000)
-  --check-db         Enable database check (uses DATABASE_URL)
-  --check-redis      Enable Redis check (uses REDIS_URL)
-  -c, --config <f>   Config file path
+  -t, --timeout <n>  Check / request timeout in ms (default: 5000)
   -f, --format <t>   Output format: json | table | minimal
-  -q, --quiet        Only output status
+  -q, --quiet        Only output status (same as --format minimal)
   --help             Show this help message
   --version          Show version information
 
@@ -260,7 +267,7 @@ EXIT CODES:
  * Display version information.
  */
 export function displayVersion(): void {
-  console.log('@oxog/health v1.0.0');
+  console.log(`@oxog/health v${VERSION}`);
 }
 
 // ============================================================================
@@ -296,7 +303,18 @@ export function cliPluginWithOptions(): Plugin<HealthContext> {
  * Main entry point for CLI.
  */
 export async function main(): Promise<void> {
-  const args = parseArgs(process.argv);
+  const args = parseArgs(process.argv.slice(2));
+
+  // Accepted for backwards compatibility, but these options never did anything.
+  for (const [flag, used] of [
+    ['--check-db', args.checkDb],
+    ['--check-redis', args.checkRedis],
+    ['--config', args.config !== undefined],
+  ] as const) {
+    if (used) {
+      console.error(`Warning: ${flag} is not supported and was ignored.`);
+    }
+  }
 
   if (args.help) {
     displayHelp();
@@ -316,7 +334,7 @@ export async function main(): Promise<void> {
       timeout: args.timeout,
     });
   } else if (args.command === 'check' && args.url) {
-    await checkCommand(args.url, args.format);
+    await checkCommand(args.url, args.quiet ? 'minimal' : args.format, args.timeout ?? 5000);
   } else {
     displayHelp();
   }

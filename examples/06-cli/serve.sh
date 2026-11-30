@@ -17,14 +17,10 @@ npx @oxog/health serve --port 9000 --interval 10s
 # Custom timeout
 npx @oxog/health serve --port 9000 --timeout 10000
 
-# With config file
-npx @oxog/health serve --config health.config.js
-
-# Enable database check
-npx @oxog/health serve --port 9000 --check-db
-
-# Enable Redis check
-npx @oxog/health serve --port 9000 --check-redis
+# Note: the CLI server has no checks of its own (it answers /live, /ready,
+# /health and /metrics). Register real checks with the programmatic API.
+# --config, --check-db and --check-redis are not supported (ignored with a
+# warning).
 
 # Help
 npx @oxog/health --help

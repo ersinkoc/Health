@@ -143,6 +143,16 @@ export interface ServeOptions {
   checks?: Record<string, CheckHandler | CheckConfig>;
   /** Health score thresholds */
   thresholds?: ThresholdConfig;
+  /**
+   * Maximum number of checks run at the same time (default: 0 = unlimited).
+   */
+  concurrency?: number;
+  /**
+   * Serve check results younger than this many milliseconds without running
+   * the checks again (default: 0 = run on every request; concurrent requests
+   * always share a single run).
+   */
+  cacheTtl?: number;
 }
 
 // ============================================================================
@@ -380,8 +390,8 @@ export interface Plugin<TContext = HealthContext> {
    * @param context - Shared context object
    */
   onInit?: (context: TContext) => void | Promise<void>;
-  /** Called when plugin is unregistered. */
-  onDestroy?: () => void | Promise<void>;
+  /** Called when the kernel is destroyed; receives the kernel context. */
+  onDestroy?: (context: TContext) => void | Promise<void>;
   /** Called on error in this plugin. */
   onError?: (error: Error) => void;
 }

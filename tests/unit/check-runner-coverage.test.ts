@@ -2,9 +2,8 @@
  * @oxog/health - Check Runner Coverage Tests
  */
 
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { CheckRunner } from '../../src/core/check-runner.js';
-import { CheckTimeoutError } from '../../src/errors.js';
 import { sleep } from '../../src/utils/promise.js';
 
 describe('CheckRunner Coverage - Retry Logic', () => {

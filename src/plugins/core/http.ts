@@ -63,8 +63,8 @@ export const httpPlugin: Plugin<HealthContext> = {
     context.logger.info(`HTTP server listening on port ${server.port}`);
   },
 
-  onDestroy() {
-    const server = (this as unknown as { context: HealthContext }).context?.server;
+  onDestroy(context?: HealthContext) {
+    const server = context?.server;
     if (server) {
       return server.close();
     }
@@ -106,6 +106,13 @@ export function httpPluginWithOptions(options: Partial<ServeOptions>): Plugin<He
       const server = (context as { server: HealthServer }).server;
       await server.start();
       context.logger.info(`HTTP server listening on port ${server.port}`);
+    },
+
+    onDestroy(context?: HealthContext) {
+      const server = context?.server;
+      if (server) {
+        return server.close();
+      }
     },
   };
 }

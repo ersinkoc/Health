@@ -5,26 +5,24 @@
  * @packageDocumentation
  */
 
-import type { IncomingMessage, ServerResponse, Server as HttpServer } from 'http';
+import { createServer as createHttpServer } from 'node:http';
+import type { IncomingMessage, ServerResponse, Server as HttpServer } from 'node:http';
 import type {
   ServeOptions,
   HealthServer,
   HealthStatus,
   CheckHandler,
   CheckConfig,
-  CheckResult,
 } from '../types.js';
 import { Router, createRouter } from './router.js';
 import { CheckRunner, createCheckRunner } from './check-runner.js';
+import type { RunResult } from './check-runner.js';
 import { Aggregator, createAggregator } from './aggregator.js';
 import { IntervalParser } from './interval-parser.js';
-import { json, text, notFound, serviceUnavailable } from '../utils/http.js';
-import { nowMilliseconds } from '../utils/time.js';
-import {
-  ServerError,
-  InvalidConfigError,
-  invalidConfig,
-} from '../errors.js';
+import { json, text, notFound } from '../utils/http.js';
+import { mapLimit } from '../utils/promise.js';
+import { ServerError } from '../errors.js';
+import { formatPrometheusMetrics } from '../plugins/optional/metrics.js';
 
 // ============================================================================
 // Default Values
@@ -39,7 +37,12 @@ const DEFAULTS: Required<ServeOptions> = {
   interval: '30s',
   checks: {},
   thresholds: { healthy: 80, degraded: 50 },
+  concurrency: 0,
+  cacheTtl: 0,
 };
+
+/** Largest delay accepted by setInterval/setTimeout (about 24.8 days). */
+const MAX_TIMER_DELAY = 2_147_483_647;
 
 // ============================================================================
 // Health Server Implementation
@@ -70,10 +73,14 @@ export class HealthServerImpl implements HealthServer {
   private aggregator: Aggregator;
   private intervalParser: IntervalParser;
   private checks: Map<string, CheckConfig> = new Map();
-  private checkResults: Map<string, CheckResult> = new Map();
+  private checkResults: Map<string, RunResult> = new Map();
   private checkIntervals: Map<string, ReturnType<typeof setInterval>> = new Map();
+  private executions: Map<string, number> = new Map();
+  private inflight: Map<string, Promise<void>> = new Map();
+  private refreshing: Promise<void> | null = null;
+  private lastRefresh = 0;
+  private closing = false;
   private options: Required<ServeOptions>;
-  private intervalCheckTimer: ReturnType<typeof setInterval> | null = null;
   private _startTime: Date = new Date();
 
   /**
@@ -100,9 +107,8 @@ export class HealthServerImpl implements HealthServer {
    * Get the server port.
    */
   get port(): number {
-    return this.server?.address() && typeof this.server.address() === 'object'
-      ? (this.server.address() as { port: number }).port
-      : this.options.port;
+    const address = this.server?.address();
+    return address && typeof address === 'object' ? address.port : this.options.port;
   }
 
   /**
@@ -127,21 +133,28 @@ export class HealthServerImpl implements HealthServer {
       throw new ServerError('Server is already started');
     }
 
-    return new Promise((resolve, reject) => {
-      this.server = this.createServer();
+    this.closing = false;
 
-      this.server.on('listening', () => {
+    return new Promise((resolve, reject) => {
+      const server = this.createServer();
+      this.server = server;
+
+      const onError = (error: Error): void => {
+        server.off('listening', onListening);
+        this.server = null;
+        reject(new ServerError(`Failed to start server: ${error.message}`, error));
+      };
+      const onListening = (): void => {
+        server.off('error', onError);
         this._startTime = new Date();
         this.startIntervalChecks();
         resolve();
-      });
+      };
 
-      this.server.on('error', (error) => {
-        reject(new ServerError(`Failed to start server: ${(error as Error).message}`, error));
-      });
+      server.once('error', onError);
+      server.once('listening', onListening);
 
-      // Start listening
-      this.server.listen({
+      server.listen({
         port: this.options.port,
         host: this.options.host,
       });
@@ -150,38 +163,40 @@ export class HealthServerImpl implements HealthServer {
 
   /**
    * Close the server gracefully.
+   *
+   * While closing, `/ready` answers 503 to requests on already-open
+   * connections; interval timers are cleared and idle keep-alive connections
+   * are closed so the process can exit.
    */
   async close(): Promise<void> {
-    // Stop interval checks
+    this.closing = true;
     this.stopIntervalChecks();
 
-    // Clear all check intervals
-    for (const interval of this.checkIntervals.values()) {
-      clearInterval(interval);
+    const server = this.server;
+    if (!server) {
+      return;
     }
-    this.checkIntervals.clear();
 
-    // Close server
-    if (this.server) {
-      return new Promise((resolve) => {
-        this.server!.close(() => {
-          this.server = null;
-          resolve();
-        });
-      });
-    }
+    await new Promise<void>((resolve) => {
+      server.close(() => resolve());
+      // Node < 19 keeps idle keep-alive sockets open until they time out.
+      server.closeIdleConnections?.();
+    });
+    this.server = null;
   }
 
   /**
    * Register a health check.
    */
   register(name: string, check: CheckHandler | CheckConfig): void {
-    const config = this.normalizeCheckConfig(name, check);
+    const config = this.normalizeCheckConfig(check);
+    this.unregister(name);
     this.checks.set(name, config);
 
-    // If server is running, run the check immediately
+    // If server is running, schedule and run the check immediately
     if (this.server) {
-      this.runCheck(name, config);
+      this.scheduleCheck(name, config);
+      void this.runCheck(name, config);
     }
   }
 
@@ -191,7 +206,11 @@ export class HealthServerImpl implements HealthServer {
   unregister(name: string): boolean {
     const existed = this.checks.has(name);
     this.checks.delete(name);
+    // A run started before this change does not cover the new set of checks.
+    this.refreshing = null;
+    this.lastRefresh = 0;
     this.checkResults.delete(name);
+    this.executions.delete(name);
 
     // Clear interval if exists
     const interval = this.checkIntervals.get(name);
@@ -212,29 +231,22 @@ export class HealthServerImpl implements HealthServer {
 
   /**
    * Get current health status.
+   *
+   * Concurrent callers share a single run of the checks; with `cacheTtl` set,
+   * results younger than the TTL are served without running the checks again.
    */
   async status(): Promise<HealthStatus> {
-    // Run all checks
-    await this.runAllChecks();
+    await this.refresh();
 
-    // Get uptime
-    const uptime = process.uptime();
-
-    // Aggregate results
-    const runResults = new Map<string, { result: CheckResult; duration: number }>();
-    for (const [name, result] of this.checkResults) {
-      runResults.set(name, { result, duration: result.latency ?? 0 });
+    const results = new Map<string, RunResult>();
+    for (const name of this.checks.keys()) {
+      const result = this.checkResults.get(name);
+      if (result) {
+        results.set(name, result);
+      }
     }
 
-    return this.aggregator.aggregate(
-      new Map(
-        Array.from(runResults.entries()).map(([name, { result, duration }]) => [
-          name,
-          { name, result, duration, attempts: 1 },
-        ])
-      ),
-      uptime
-    );
+    return this.aggregator.aggregate(results, process.uptime());
   }
 
   // ============================================================================
@@ -254,6 +266,8 @@ export class HealthServerImpl implements HealthServer {
       interval: options.interval ?? DEFAULTS.interval,
       checks: options.checks ?? DEFAULTS.checks,
       thresholds: options.thresholds ?? DEFAULTS.thresholds,
+      concurrency: options.concurrency ?? DEFAULTS.concurrency,
+      cacheTtl: options.cacheTtl ?? DEFAULTS.cacheTtl,
     };
   }
 
@@ -261,30 +275,41 @@ export class HealthServerImpl implements HealthServer {
    * Create the HTTP server.
    */
   private createServer(): HttpServer {
-    return require('http').createServer(
-      (req: IncomingMessage, res: ServerResponse) => {
-        this.handleRequest(req, res);
-      }
-    );
+    return createHttpServer((req: IncomingMessage, res: ServerResponse) => {
+      this.handleRequest(req, res);
+    });
   }
 
   /**
    * Setup routes.
    */
   private setupRoutes(): void {
-    const basePath = this.options.basePath;
+    const basePath = this.options.basePath.endsWith('/')
+      ? this.options.basePath
+      : `${this.options.basePath}/`;
 
-    // Health endpoint
-    this.router.get(`${basePath}health`, async (_req, res) => {
+    const healthHandler = async (_req: IncomingMessage, res: ServerResponse): Promise<void> => {
       const status = await this.status();
-      json(res, status);
-    });
+      json(res, status, status.status === 'unhealthy' ? 503 : 200);
+    };
+
+    // Health endpoint (503 when unhealthy so load balancers can act on it)
+    this.router.get(`${basePath}health`, healthHandler);
 
     // Readiness probe
     this.router.get(`${basePath}ready`, async (_req, res) => {
       const status = await this.status();
+      if (this.closing) {
+        json(res, { ready: false, reason: 'shutting down' }, 503);
+        return;
+      }
+      const unhealthy = Object.entries(status.checks)
+        .filter(([, check]) => check.status === 'unhealthy')
+        .map(([name]) => name);
+      const criticalFailed = unhealthy.filter((name) => this.checks.get(name)?.critical);
+
       if (status.status === 'unhealthy') {
-        serviceUnavailable(res, 'Service not ready');
+        json(res, { ready: false, failed: criticalFailed.length > 0 ? criticalFailed : unhealthy }, 503);
       } else {
         json(res, { ready: true });
       }
@@ -298,23 +323,20 @@ export class HealthServerImpl implements HealthServer {
       });
     });
 
-    // Metrics endpoint (basic implementation)
-    this.router.get(`${basePath}metrics`, async (_req, res) => {
+    // Metrics endpoint
+    this.router.get(`${basePath}metrics`, async (req, res) => {
       const status = await this.status();
-      const accept = _req.headers.accept;
+      const accept = req.headers.accept;
 
       if (accept && accept.includes('application/json')) {
         json(res, this.formatJsonMetrics(status));
       } else {
-        text(res, this.formatPrometheusMetrics(status));
+        text(res, formatPrometheusMetrics(status, this.executions));
       }
     });
 
     // Status alias for health
-    this.router.get(`${basePath}status`, async (_req, res) => {
-      const status = await this.status();
-      json(res, status);
-    });
+    this.router.get(`${basePath}status`, healthHandler);
   }
 
   /**
@@ -325,6 +347,8 @@ export class HealthServerImpl implements HealthServer {
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+    // Health responses must never be served from a cache.
+    res.setHeader('Cache-Control', 'no-store');
 
     // Handle preflight
     if (req.method === 'OPTIONS') {
@@ -353,17 +377,13 @@ export class HealthServerImpl implements HealthServer {
   /**
    * Normalize check configuration.
    */
-  private normalizeCheckConfig(
-    name: string,
-    check: CheckHandler | CheckConfig
-  ): CheckConfig {
+  private normalizeCheckConfig(check: CheckHandler | CheckConfig): CheckConfig {
     if (typeof check === 'function') {
       return {
         handler: check,
         timeout: this.options.timeout,
         retries: this.options.retries,
         critical: false,
-        weight: 100,
       };
     }
 
@@ -372,110 +392,128 @@ export class HealthServerImpl implements HealthServer {
       timeout: check.timeout ?? this.options.timeout,
       retries: check.retries ?? this.options.retries,
       critical: check.critical ?? false,
-      weight: check.weight ?? 100,
+      weight: check.weight,
+      interval: check.interval,
     };
   }
 
   /**
-   * Run a single check.
+   * Run a single check. Overlapping calls for the same check share one run,
+   * so a slow check is never executed more than once at a time.
    */
-  private async runCheck(name: string, config: CheckConfig): Promise<void> {
-    const startTime = nowMilliseconds();
-
-    try {
-      const result = await this.runner.run(name, config);
-      // Include critical flag from config in the result
-      this.checkResults.set(name, {
-        ...result.result,
-        critical: config.critical,
-      });
-    } catch (error) {
-      this.checkResults.set(name, {
-        status: 'unhealthy',
-        error: (error as Error).message,
-        latency: nowMilliseconds() - startTime,
-        critical: config.critical,
-      });
+  private runCheck(name: string, config: CheckConfig): Promise<void> {
+    const pending = this.inflight.get(name);
+    if (pending) {
+      return pending;
     }
+
+    const run = this.runner
+      .runSafe(name, config)
+      .then((runResult) => {
+        // Ignore results of a check that was unregistered/replaced meanwhile.
+        if (this.checks.get(name) !== config) {
+          return;
+        }
+        this.executions.set(name, (this.executions.get(name) ?? 0) + 1);
+        this.checkResults.set(name, {
+          ...runResult,
+          result: {
+            ...runResult.result,
+            critical: config.critical,
+            weight: config.weight ?? runResult.result.weight,
+          },
+        });
+      })
+      .finally(() => {
+        this.inflight.delete(name);
+      });
+
+    this.inflight.set(name, run);
+    return run;
   }
 
   /**
-   * Run all checks.
+   * Run all checks once (bounded by the `concurrency` option), sharing the
+   * run between concurrent callers and honouring `cacheTtl`.
    */
-  private async runAllChecks(): Promise<void> {
-    const promises: Promise<void>[] = [];
-
-    for (const [name, config] of this.checks) {
-      promises.push(this.runCheck(name, config));
+  private refresh(): Promise<void> {
+    const ttl = this.options.cacheTtl;
+    if (
+      ttl > 0 &&
+      this.lastRefresh > 0 &&
+      Date.now() - this.lastRefresh < ttl &&
+      Array.from(this.checks.keys()).every((name) => this.checkResults.has(name))
+    ) {
+      return Promise.resolve();
     }
 
-    await Promise.all(promises);
+    if (!this.refreshing) {
+      const entries = Array.from(this.checks.entries());
+      const limit = this.options.concurrency > 0 ? this.options.concurrency : entries.length;
+      const refreshing: Promise<void> = mapLimit(entries, limit, ([name, config]) =>
+        this.runCheck(name, config)
+      )
+        .then(() => {
+          this.lastRefresh = Date.now();
+        })
+        .finally(() => {
+          if (this.refreshing === refreshing) {
+            this.refreshing = null;
+          }
+        });
+      this.refreshing = refreshing;
+    }
+
+    return this.refreshing;
+  }
+
+  /**
+   * Resolve a check interval in milliseconds (0 disables the timer).
+   */
+  private intervalMs(config: CheckConfig): number {
+    const value = config.interval ?? this.options.interval;
+    const ms = this.intervalParser.parse(value).milliseconds;
+    return Math.min(ms, MAX_TIMER_DELAY);
+  }
+
+  /**
+   * Schedule the interval timer of one check.
+   */
+  private scheduleCheck(name: string, config: CheckConfig): void {
+    // register() unregisters (and clears the timer of) a previous check first.
+    const ms = this.intervalMs(config);
+    if (ms <= 0) {
+      return;
+    }
+
+    const timer = setInterval(() => {
+      void this.runCheck(name, config);
+    }, ms);
+    // The HTTP server keeps the process alive; the timers must not.
+    timer.unref?.();
+    this.checkIntervals.set(name, timer);
   }
 
   /**
    * Start interval-based checks.
    */
   private startIntervalChecks(): void {
-    const globalIntervalMs = this.intervalParser.parse(this.options.interval).milliseconds;
-
     for (const [name, config] of this.checks) {
-      const intervalMs = config.interval
-        ? this.intervalParser.parse(config.interval).milliseconds
-        : globalIntervalMs;
-
-      const timer = setInterval(() => {
-        this.runCheck(name, config);
-      }, intervalMs);
-
-      this.checkIntervals.set(name, timer);
+      this.scheduleCheck(name, config);
     }
 
     // Run all checks on startup
-    this.runAllChecks();
+    void this.refresh();
   }
 
   /**
    * Stop all interval checks.
    */
   private stopIntervalChecks(): void {
-    if (this.intervalCheckTimer) {
-      clearInterval(this.intervalCheckTimer);
-      this.intervalCheckTimer = null;
+    for (const interval of this.checkIntervals.values()) {
+      clearInterval(interval);
     }
-  }
-
-  /**
-   * Format metrics as Prometheus text format.
-   */
-  private formatPrometheusMetrics(status: HealthStatus): string {
-    const lines: string[] = [];
-
-    // Health check status
-    lines.push('# HELP health_check_status Current health check status (1=healthy, 0=unhealthy)');
-    lines.push('# TYPE health_check_status gauge');
-    for (const [name, check] of Object.entries(status.checks)) {
-      const value = check.status === 'healthy' ? 1 : check.status === 'degraded' ? 0.5 : 0;
-      lines.push(`health_check_status{name="${name}"} ${value}`);
-    }
-
-    // Latency
-    lines.push('# HELP health_check_latency_ms Health check latency in milliseconds');
-    lines.push('# TYPE health_check_latency_ms gauge');
-    for (const [name, check] of Object.entries(status.checks)) {
-      lines.push(`health_check_latency_ms{name="${name}"} ${check.latency}`);
-    }
-
-    // Health score
-    lines.push('# HELP health_score Current health score (0-100)');
-    lines.push('# TYPE health_score gauge');
-    lines.push(`health_score ${status.score}`);
-
-    // Uptime
-    lines.push('# HELP health_uptime_seconds Server uptime in seconds');
-    lines.push('# TYPE health_uptime_seconds counter');
-    lines.push(`health_uptime_seconds ${status.uptime}`);
-
-    return lines.join('\n') + '\n';
+    this.checkIntervals.clear();
   }
 
   /**
@@ -493,6 +531,7 @@ export class HealthServerImpl implements HealthServer {
             status: check.status,
             latency: check.latency,
             lastCheck: check.lastCheck,
+            total: this.executions.get(name) ?? 0,
           },
         ])
       ),
@@ -509,13 +548,12 @@ export class HealthServerImpl implements HealthServer {
  *
  * @example
  * ```typescript
- * const server = serve({
+ * const server = await serve({
  *   port: 9000,
  *   checks: {
  *     database: () => db.ping()
  *   }
  * });
- * await server.start();
  * ```
  */
 export async function serve(options: ServeOptions): Promise<HealthServer> {
