@@ -18,7 +18,7 @@ describe('Kernel Logger Debug', () => {
     expect(debugSpy).toHaveBeenCalledWith('[DEBUG] Test debug message');
 
     debugSpy.mockRestore();
-    kernel.destroy();
+    void kernel.destroy();
   });
 
   it('should call debug logger with data', () => {
@@ -33,6 +33,6 @@ describe('Kernel Logger Debug', () => {
     expect(debugSpy).toHaveBeenCalled();
 
     debugSpy.mockRestore();
-    kernel.destroy();
+    void kernel.destroy();
   });
 });

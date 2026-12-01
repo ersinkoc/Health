@@ -98,7 +98,7 @@ describe('one-shot health.check()', () => {
 
   it('treats a resolved non-CheckResult value (e.g. "PONG") as healthy without echoing it', async () => {
     const result = await health.check({
-      checks: { redis: () => Promise.resolve('PONG') as never, obj: () => ({ rows: [1] }) as never },
+      checks: { redis: () => Promise.resolve('PONG'), obj: () => ({ rows: [1] }) },
     });
     expect(result.status).toBe('healthy');
     expect(result.checks['redis']).toMatchObject({ status: 'healthy' });
@@ -579,8 +579,8 @@ describe('runner plugin details', () => {
     });
     k.use(runnerPlugin);
     await k.init();
-    await (runnerPlugin.onDestroy as () => void)();
-    await (runnerPlugin.onDestroy as (ctx: object) => void)({});
+    await (runnerPlugin.onDestroy as () => void | Promise<void>)();
+    await (runnerPlugin.onDestroy as (ctx: object) => void | Promise<void>)({});
     const before = runs;
     await sleep(50);
     expect(runs).toBe(before);

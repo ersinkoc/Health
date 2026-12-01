@@ -197,6 +197,7 @@ function startIntervalChecks(context: RunnerContext): void {
     }
 
     let running = false;
+    // eslint-disable-next-line @typescript-eslint/no-misused-promises -- the callback catches every error, so its promise never rejects
     const timer = setInterval(async () => {
       // Do not start a new run while the previous one is still pending.
       if (running) {

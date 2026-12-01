@@ -504,12 +504,13 @@ export interface HealthKernel<TContext = HealthContext> {
 // ============================================================================
 
 /**
- * HTTP request handler.
+ * HTTP request handler. It may be async: the router catches a rejected
+ * promise and answers 500 (unless the response has already ended).
  */
 export type RequestHandler = (
   req: http.IncomingMessage,
   res: http.ServerResponse
-) => void;
+) => void | Promise<void>;
 
 /**
  * Route definition.
@@ -521,8 +522,8 @@ export interface Route {
   path: string;
   /** Compiled regex pattern */
   pattern: RegExp;
-  /** Handler function */
-  handler: RequestHandler;
+  /** Handler function (wrapped by the router, which handles async errors) */
+  handler: (req: http.IncomingMessage, res: http.ServerResponse) => void;
 }
 
 /**

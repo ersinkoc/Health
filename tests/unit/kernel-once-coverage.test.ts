@@ -23,7 +23,7 @@ describe('Kernel EventBus once() Coverage', () => {
     kernel.emit('once:test', { data: 'second' });
     expect(handler).toHaveBeenCalledTimes(1);
 
-    kernel.destroy();
+    void kernel.destroy();
   });
 
   it('should add handler to existing event set', () => {
@@ -42,6 +42,6 @@ describe('Kernel EventBus once() Coverage', () => {
     expect(handler1).toHaveBeenCalledWith({ data: 'test' });
     expect(handler2).toHaveBeenCalledWith({ data: 'test' });
 
-    kernel.destroy();
+    void kernel.destroy();
   });
 });

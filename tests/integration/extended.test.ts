@@ -138,7 +138,7 @@ describe('Kernel Extended Integration', () => {
     await kernel.init();
     expect(kernel).toBeDefined();
 
-    kernel.destroy();
+    void kernel.destroy();
   });
 
   it('should emit events during lifecycle', async () => {
@@ -165,7 +165,7 @@ describe('Kernel Extended Integration', () => {
     await kernel.init();
     expect(initCalled).toBe(true);
 
-    kernel.destroy();
+    void kernel.destroy();
     expect(destroyCalled).toBe(true);
   });
 });
@@ -185,7 +185,7 @@ describe('Thresholds Integration', () => {
     expect(thresholds.healthy).toBe(90);
     expect(thresholds.degraded).toBe(60);
 
-    kernel.destroy();
+    void kernel.destroy();
   });
 
   it('should update thresholds dynamically', async () => {
@@ -204,7 +204,7 @@ describe('Thresholds Integration', () => {
     expect(thresholds.healthy).toBe(80);
     expect(thresholds.degraded).toBe(50);
 
-    kernel.destroy();
+    void kernel.destroy();
   });
 });
 
@@ -223,7 +223,7 @@ describe('Metrics Integration', () => {
     expect(typeof context.metrics.formatPrometheus).toBe('function');
     expect(typeof context.metrics.formatJson).toBe('function');
 
-    kernel.destroy();
+    void kernel.destroy();
   });
 
   it('should format prometheus metrics', async () => {
@@ -250,7 +250,7 @@ describe('Metrics Integration', () => {
     expect(prometheusMetrics).toContain('health_check_status');
     expect(prometheusMetrics).toContain('# HELP');
 
-    kernel.destroy();
+    void kernel.destroy();
   });
 });
 
@@ -274,7 +274,7 @@ describe('History Integration', () => {
     expect(history.overall).toBeInstanceOf(Array);
     expect(history.perCheck).toBeInstanceOf(Map);
 
-    kernel.destroy();
+    void kernel.destroy();
   });
 
   it('should return trends for checks', async () => {
@@ -290,7 +290,7 @@ describe('History Integration', () => {
     const trends = context.history.getTrends('test-check');
     expect(trends).toBeDefined();
 
-    kernel.destroy();
+    void kernel.destroy();
   });
 });
 

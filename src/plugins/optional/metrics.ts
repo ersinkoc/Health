@@ -107,7 +107,8 @@ export function formatPrometheusMetrics(
 
   // Total executions (only when the caller tracks them)
   if (totals) {
-    const entries = totals instanceof Map ? Array.from(totals.entries()) : Object.entries(totals);
+    // `instanceof Map` narrows a ReadonlyMap to Map<any, any>; keep its element types
+    const entries = totals instanceof Map ? Array.from((totals as ReadonlyMap<string, number>).entries()) : Object.entries(totals);
     lines.push('# HELP health_check_total Total health check executions');
     lines.push('# TYPE health_check_total counter');
     for (const [name, total] of entries) {

@@ -146,7 +146,7 @@ export async function serveCommand(options: {
     host: options.host,
     interval: options.interval,
     timeout: options.timeout,
-    checks: options.checks as Record<string, CheckConfig> | undefined,
+    checks: options.checks,
   });
 
   console.log(`Health server listening on http://${server.host}:${server.port}`);

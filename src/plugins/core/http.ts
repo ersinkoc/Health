@@ -45,8 +45,8 @@ export const httpPlugin: Plugin<HealthContext> = {
     const basePath = context.options.basePath;
 
     // Health endpoint
-    kernel.on('request:health', async () => {
-      return server.status();
+    kernel.on('request:health', () => {
+      void server.status();
     });
 
     kernel.emit('http:installed', { basePath });

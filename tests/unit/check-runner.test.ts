@@ -3,7 +3,7 @@
  */
 
 import { describe, it, expect, beforeEach } from 'vitest';
-import { CheckRunner, createCheckRunner, simpleCheck, runChecks } from '../../src/core/check-runner.js';
+import { type CheckRunner, createCheckRunner, simpleCheck, runChecks } from '../../src/core/check-runner.js';
 import type { CheckConfig, CheckHandler } from '../../src/types.js';
 
 describe('CheckRunner', () => {
@@ -83,7 +83,7 @@ describe('CheckRunner', () => {
 
     it('should execute checks sequentially when parallel is false', async () => {
       const checks = new Map<string, CheckConfig>();
-      let executionOrder: number[] = [];
+      const executionOrder: number[] = [];
 
       checks.set('check1', {
         handler: async () => {

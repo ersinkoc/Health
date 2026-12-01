@@ -50,7 +50,7 @@ function stripQuery(url: string): string {
 export class Router {
   private routes: Map<string, Route[]> = new Map();
   private readonly basePath: string;
-  private readonly middleware: RequestHandler[] = [];
+  private readonly middleware: Array<Route['handler']> = [];
 
   /**
    * Create a new router.
@@ -168,8 +168,8 @@ export class Router {
     for (const route of routes) {
       const match = route.pattern.exec(normalizedUrl);
       if (match) {
-        const params = this.extractParams(route.path, match as RegExpExecArray);
-        return { route, params, captures: match as RegExpExecArray };
+        const params = this.extractParams(route.path, match);
+        return { route, params, captures: match };
       }
     }
 
@@ -189,8 +189,8 @@ export class Router {
       for (const route of routes) {
         const match = route.pattern.exec(normalizedUrl);
         if (match) {
-          const params = this.extractParams(route.path, match as RegExpExecArray);
-          return { route, params, captures: match as RegExpExecArray };
+          const params = this.extractParams(route.path, match);
+          return { route, params, captures: match };
         }
       }
     }
@@ -310,7 +310,7 @@ export class Router {
   private pathToRegex(path: string): RegExp {
     // Replace :param with placeholder first to avoid escaping issues
     const paramNames: string[] = [];
-    let regexStr = path.replace(/:([a-zA-Z_][a-zA-Z0-9_]*)/g, (_, name) => {
+    let regexStr = path.replace(/:([a-zA-Z_][a-zA-Z0-9_]*)/g, (_, name: string) => {
       paramNames.push(name);
       return `__PARAM_${name}__`;
     });
@@ -344,7 +344,7 @@ export class Router {
 
     // Extract positional parameters from :param patterns
     const paramNames: string[] = [];
-    const regexStr = path.replace(/:([a-zA-Z_][a-zA-Z0-9_]*)/g, (_, name) => {
+    const regexStr = path.replace(/:([a-zA-Z_][a-zA-Z0-9_]*)/g, (_, name: string) => {
       paramNames.push(name);
       return '([^/]+)';
     });
@@ -374,7 +374,7 @@ export class Router {
   /**
    * Wrap a handler to ensure proper async handling.
    */
-  private wrapHandler(handler: RequestHandler): RequestHandler {
+  private wrapHandler(handler: RequestHandler): Route['handler'] {
     return (req, res) => {
       try {
         const result: unknown = handler(req, res);

@@ -215,7 +215,7 @@ describe('Runner Full Coverage', () => {
     });
 
     await kernel.init();
-    kernel.destroy();
+    void kernel.destroy();
   });
 
   it('should handle check with critical flag', async () => {
@@ -233,7 +233,7 @@ describe('Runner Full Coverage', () => {
     });
 
     await kernel.init();
-    kernel.destroy();
+    void kernel.destroy();
   });
 
   it('should handle check with all optional fields', async () => {
@@ -253,7 +253,7 @@ describe('Runner Full Coverage', () => {
     });
 
     await kernel.init();
-    kernel.destroy();
+    void kernel.destroy();
   });
 
   it('should handle check with timeout', async () => {
@@ -274,7 +274,7 @@ describe('Runner Full Coverage', () => {
     });
 
     await kernel.init();
-    kernel.destroy();
+    void kernel.destroy();
   });
 
   it('should handle empty checks map', async () => {
@@ -290,7 +290,7 @@ describe('Runner Full Coverage', () => {
     context.checks.clear();
 
     await kernel.init();
-    kernel.destroy();
+    void kernel.destroy();
   });
 });
 
@@ -325,7 +325,7 @@ describe('Thresholds Full Coverage', () => {
     expect(error).not.toBeNull();
     expect(error?.message).toContain('degraded');
 
-    kernel.destroy();
+    void kernel.destroy();
   });
 
   it('should validate NaN threshold', async () => {
@@ -347,7 +347,7 @@ describe('Thresholds Full Coverage', () => {
     }
     expect(error).not.toBeNull();
 
-    kernel.destroy();
+    void kernel.destroy();
   });
 
   it('should handle partial threshold updates', async () => {
@@ -368,7 +368,7 @@ describe('Thresholds Full Coverage', () => {
     expect(current.healthy).toBe(90);
     expect(current.degraded).toBe(50); // Should remain unchanged
 
-    kernel.destroy();
+    void kernel.destroy();
   });
 });
 
@@ -402,7 +402,7 @@ describe('History Full Coverage', () => {
     expect(history.overall.length).toBeGreaterThan(0);
     expect(history.perCheck.size).toBeGreaterThan(0);
 
-    kernel.destroy();
+    void kernel.destroy();
   });
 
   it('should get trends for check with history', async () => {
@@ -426,7 +426,7 @@ describe('History Full Coverage', () => {
     const trends = context.history.getTrends('test');
     expect(trends).toBeDefined();
 
-    kernel.destroy();
+    void kernel.destroy();
   });
 
   it('should get trends for non-existent check', async () => {
@@ -443,7 +443,7 @@ describe('History Full Coverage', () => {
 
     expect(trends).toBeDefined();
 
-    kernel.destroy();
+    void kernel.destroy();
   });
 
   it('should clear history', async () => {
@@ -470,7 +470,7 @@ describe('History Full Coverage', () => {
     const history = context.history.getHistory();
     expect(history.overall.length).toBe(0);
 
-    kernel.destroy();
+    void kernel.destroy();
   });
 });
 
@@ -505,7 +505,7 @@ describe('Metrics Full Coverage', () => {
     expect(jsonMetrics.status).toBe('healthy');
     expect(jsonMetrics.checks).toBeDefined();
 
-    kernel.destroy();
+    void kernel.destroy();
   });
 
   it('should format prometheus metrics with all check types', async () => {
@@ -539,7 +539,7 @@ describe('Metrics Full Coverage', () => {
     expect(prometheusMetrics).toContain('health_score 60');
     expect(prometheusMetrics).toContain('health_uptime_seconds 100');
 
-    kernel.destroy();
+    void kernel.destroy();
   });
 });
 
@@ -551,11 +551,11 @@ describe('Kernel Full Coverage', () => {
     kernel.use(aggregatorPlugin);
 
     await kernel.init();
-    kernel.destroy();
+    void kernel.destroy();
 
     // Re-init should work
     await kernel.init();
-    kernel.destroy();
+    void kernel.destroy();
   });
 
   it('should have correct context properties', async () => {
@@ -571,7 +571,7 @@ describe('Kernel Full Coverage', () => {
     expect(context.events).toBeDefined();
     expect(context.logger).toBeDefined();
 
-    kernel.destroy();
+    void kernel.destroy();
   });
 
   it('should handle plugin with install only', async () => {
@@ -589,7 +589,7 @@ describe('Kernel Full Coverage', () => {
     });
 
     await kernel.init();
-    kernel.destroy();
+    void kernel.destroy();
   });
 });
 

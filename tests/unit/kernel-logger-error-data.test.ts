@@ -21,7 +21,7 @@ describe('Kernel Logger Error with Data', () => {
     );
 
     errorSpy.mockRestore();
-    kernel.destroy();
+    void kernel.destroy();
   });
 
   it('should call error logger without data (default empty string)', () => {
@@ -36,6 +36,6 @@ describe('Kernel Logger Error with Data', () => {
     expect(errorSpy).toHaveBeenCalledWith('[ERROR] Error without data', '');
 
     errorSpy.mockRestore();
-    kernel.destroy();
+    void kernel.destroy();
   });
 });

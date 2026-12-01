@@ -37,7 +37,7 @@ describe('History Plugin check:completed Event', () => {
     expect(lastEntry.result.status).toBe('healthy');
     expect(lastEntry.duration).toBe(50);
 
-    kernel.destroy();
+    void kernel.destroy();
   });
 
   it('should record per-check history', async () => {
@@ -78,7 +78,7 @@ describe('History Plugin check:completed Event', () => {
     const cacheHistory = context.history.getCheckHistory('cacheCheck');
     expect(cacheHistory.length).toBe(1);
 
-    kernel.destroy();
+    void kernel.destroy();
   });
 
   it('should compute trends from history', async () => {
@@ -106,6 +106,6 @@ describe('History Plugin check:completed Event', () => {
     expect(trends.successRate).toBe(100);
     expect(trends.status).toBe('stable');
 
-    kernel.destroy();
+    void kernel.destroy();
   });
 });

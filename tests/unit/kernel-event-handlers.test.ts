@@ -26,7 +26,7 @@ describe('Kernel EventBus Multiple Handlers', () => {
     expect(handler2).toHaveBeenCalledWith({ value: 42 });
     expect(handler3).toHaveBeenCalledWith({ value: 42 });
 
-    kernel.destroy();
+    void kernel.destroy();
   });
 
   it('should handle once() then regular on() for same event', () => {
@@ -51,6 +51,6 @@ describe('Kernel EventBus Multiple Handlers', () => {
     expect(onceHandler).toHaveBeenCalledTimes(1);
     expect(regularHandler).toHaveBeenCalledTimes(2);
 
-    kernel.destroy();
+    void kernel.destroy();
   });
 });

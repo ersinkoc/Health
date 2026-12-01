@@ -22,7 +22,7 @@ describe('Kernel EventBus Coverage', () => {
     expect(handler1).toHaveBeenCalledWith({ data: 'test' });
     expect(handler2).toHaveBeenCalledWith({ data: 'test' });
 
-    kernel.destroy();
+    void kernel.destroy();
   });
 
   it('should not throw when emitting event with no handlers', () => {
@@ -31,7 +31,7 @@ describe('Kernel EventBus Coverage', () => {
     // This should not throw - just do nothing
     expect(() => kernel.emit('nonexistent:event', { data: 'test' })).not.toThrow();
 
-    kernel.destroy();
+    void kernel.destroy();
   });
 
   it('should handle once() correctly', () => {
@@ -51,6 +51,6 @@ describe('Kernel EventBus Coverage', () => {
     kernel.emit('once:event', { data: 'second' });
     expect(handler).toHaveBeenCalledTimes(1);
 
-    kernel.destroy();
+    void kernel.destroy();
   });
 });

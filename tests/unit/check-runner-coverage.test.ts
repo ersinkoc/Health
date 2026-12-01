@@ -121,6 +121,7 @@ describe('CheckRunner Coverage - Retry Logic', () => {
       runner.runOnce(
         'nonErrorThrow',
         async () => {
+          // eslint-disable-next-line @typescript-eslint/only-throw-error -- covers handlers that throw a non-Error
           throw 'string error';
         },
         5000
@@ -162,7 +163,7 @@ describe('CheckRunner Coverage - Result Normalization', () => {
     const runner = new CheckRunner();
 
     const result = await runner.run('undefined', {
-      handler: () => undefined as unknown,
+      handler: () => undefined,
       timeout: 5000,
       retries: 0,
       critical: false,

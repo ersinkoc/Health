@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest';
 import {
   historyPlugin,
   historyPluginWithOptions,
-  HistoryEntry,
-  CheckHistory,
+  type HistoryEntry,
+  type CheckHistory,
 } from '../../src/plugins/optional/history.js';
 import { createHealthKernel } from '../../src/kernel.js';
 import { httpPlugin } from '../../src/plugins/core/http.js';
@@ -94,7 +94,7 @@ describe('history.ts - Integration', () => {
     expect(typeof context.history.clearHistory).toBe('function');
 
     await kernel.init();
-    kernel.destroy();
+    void kernel.destroy();
   });
 
   it('should track check history when integrated', async () => {
@@ -118,6 +118,6 @@ describe('history.ts - Integration', () => {
     expect(history.overall[0].name).toBe('test-check');
 
     await kernel.init();
-    kernel.destroy();
+    void kernel.destroy();
   });
 });

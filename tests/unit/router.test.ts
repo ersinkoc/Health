@@ -3,7 +3,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { Router, createRouter } from '../../src/core/router.js';
+import { type Router, createRouter } from '../../src/core/router.js';
 import type { IncomingMessage, ServerResponse } from 'http';
 
 describe('Router', () => {

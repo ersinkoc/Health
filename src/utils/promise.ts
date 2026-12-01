@@ -132,6 +132,7 @@ export async function retry<T>(
     }
   }
 
+  // eslint-disable-next-line @typescript-eslint/only-throw-error -- reached only when maxAttempts < 1, where `undefined` has always been thrown
   throw lastError;
 }
 
@@ -176,6 +177,7 @@ export async function retryWithDelay<T>(
     }
   }
 
+  // eslint-disable-next-line @typescript-eslint/only-throw-error -- reached only when maxAttempts < 1, where `undefined` has always been thrown
   throw lastError;
 }
 
@@ -233,7 +235,7 @@ export function allSettled<T>(
     promises.map((promise) =>
       promise
         .then((value) => ({ status: 'fulfilled' as const, value }))
-        .catch((reason) => ({ status: 'rejected' as const, reason }))
+        .catch((reason: Error) => ({ status: 'rejected' as const, reason }))
     )
   );
 }
@@ -271,7 +273,7 @@ export function anySettled<T>(
     for (const promise of promises) {
       promise
         .then((value) => resolve({ status: 'fulfilled', value }))
-        .catch((reason) => resolve({ status: 'rejected', reason }));
+        .catch((reason: Error) => resolve({ status: 'rejected', reason }));
     }
   });
 }
@@ -352,6 +354,7 @@ export function debounce<T extends (...args: unknown[]) => Promise<unknown>>(
         clearTimeout(timer);
       }
 
+      // eslint-disable-next-line @typescript-eslint/no-misused-promises -- the callback catches every error, so its promise never rejects
       timer = setTimeout(async () => {
         try {
           const result = await fn(...args);

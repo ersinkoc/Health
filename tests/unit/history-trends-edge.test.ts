@@ -42,7 +42,7 @@ describe('History Trends Edge Cases', () => {
     const trends = context.history.getTrends('improvingCheck');
     expect(trends.status).toBe('improving');
 
-    kernel.destroy();
+    void kernel.destroy();
   });
 
   it('should detect degrading trend', async () => {
@@ -76,7 +76,7 @@ describe('History Trends Edge Cases', () => {
     const trends = context.history.getTrends('degradingCheck');
     expect(trends.status).toBe('degrading');
 
-    kernel.destroy();
+    void kernel.destroy();
   });
 
   it('should detect stable trend with all healthy results', async () => {
@@ -101,6 +101,6 @@ describe('History Trends Edge Cases', () => {
     const trends = context.history.getTrends('stableCheck');
     expect(trends.status).toBe('stable');
 
-    kernel.destroy();
+    void kernel.destroy();
   });
 });

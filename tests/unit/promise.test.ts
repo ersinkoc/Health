@@ -187,6 +187,7 @@ describe('promise.ts - Collection Operations', () => {
     it('should settle all promises', async () => {
       const results = await allSettled([
         Promise.resolve('success'),
+        // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- covers promises rejected with a non-Error
         Promise.reject('fail'),
         Promise.resolve('another'),
       ]);
@@ -220,6 +221,7 @@ describe('promise.ts - Collection Operations', () => {
     it('should return first settled value', async () => {
       const result = await anySettled([
         new Promise((resolve) => setTimeout(() => resolve('slow'), 100)),
+        // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- covers promises rejected with a non-Error
         Promise.reject('fast fail'),
       ]);
       expect(result.status).toBe('rejected');
@@ -314,9 +316,9 @@ describe('promise.ts - Utilities', () => {
       const fn = vi.fn();
       const debouncedFn = debounce(fn, 50);
 
-      debouncedFn();
-      debouncedFn();
-      debouncedFn();
+      void debouncedFn();
+      void debouncedFn();
+      void debouncedFn();
 
       await sleep(20);
       expect(fn).toHaveBeenCalledTimes(0);

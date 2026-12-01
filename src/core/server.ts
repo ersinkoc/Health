@@ -14,10 +14,10 @@ import type {
   CheckHandler,
   CheckConfig,
 } from '../types.js';
-import { Router, createRouter } from './router.js';
-import { CheckRunner, createCheckRunner } from './check-runner.js';
+import { type Router, createRouter } from './router.js';
+import { type CheckRunner, createCheckRunner } from './check-runner.js';
 import type { RunResult } from './check-runner.js';
-import { Aggregator, createAggregator } from './aggregator.js';
+import { type Aggregator, createAggregator } from './aggregator.js';
 import { IntervalParser } from './interval-parser.js';
 import { json, text, notFound } from '../utils/http.js';
 import { mapLimit } from '../utils/promise.js';

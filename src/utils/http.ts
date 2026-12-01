@@ -93,7 +93,7 @@ export function getQuery(req: IncomingMessage): Record<string, string> {
 export async function getBody(req: IncomingMessage): Promise<string> {
   return new Promise((resolve, reject) => {
     let body = '';
-    req.on('data', (chunk) => {
+    req.on('data', (chunk: Buffer | string) => {
       body += chunk.toString();
     });
     req.on('end', () => {

@@ -437,7 +437,7 @@ describe('Aggregator Plugin Complete Coverage', () => {
     const status = context.aggregator.aggregate(results, 100);
     expect(status.score).toBe(100);
 
-    kernel.destroy();
+    void kernel.destroy();
   });
 
   it('should handle single check with weight 100', async () => {
@@ -458,7 +458,7 @@ describe('Aggregator Plugin Complete Coverage', () => {
     expect(status.score).toBe(100);
     expect(status.status).toBe('healthy');
 
-    kernel.destroy();
+    void kernel.destroy();
   });
 
   it('should handle unhealthy critical check', async () => {
@@ -479,7 +479,7 @@ describe('Aggregator Plugin Complete Coverage', () => {
     const status = context.aggregator.aggregate(results, 100);
     expect(status.status).toBe('unhealthy');
 
-    kernel.destroy();
+    void kernel.destroy();
   });
 });
 
@@ -510,7 +510,7 @@ describe('History Plugin Complete Coverage', () => {
     const trends = context.history.getTrends('test-check');
     expect(trends).toBeDefined();
 
-    kernel.destroy();
+    void kernel.destroy();
   });
 
   it('should track different checks separately', async () => {
@@ -542,7 +542,7 @@ describe('History Plugin Complete Coverage', () => {
     expect(history.perCheck.get('check1')).toHaveLength(1);
     expect(history.perCheck.get('check2')).toHaveLength(1);
 
-    kernel.destroy();
+    void kernel.destroy();
   });
 
   it('should clear history', async () => {
@@ -568,7 +568,7 @@ describe('History Plugin Complete Coverage', () => {
     expect(history.overall.length).toBe(0);
     expect(history.perCheck.size).toBe(0);
 
-    kernel.destroy();
+    void kernel.destroy();
   });
 });
 
@@ -590,7 +590,7 @@ describe('Thresholds Plugin Complete Coverage', () => {
     expect(current.healthy).toBe(85);
     expect(current.degraded).toBe(55);
 
-    kernel.destroy();
+    void kernel.destroy();
   });
 
   it('should throw for invalid healthy threshold', async () => {
@@ -608,7 +608,7 @@ describe('Thresholds Plugin Complete Coverage', () => {
     expect(() => context.thresholds.set({ healthy: -1 })).toThrow();
     expect(() => context.thresholds.set({ healthy: NaN })).toThrow();
 
-    kernel.destroy();
+    void kernel.destroy();
   });
 
   it('should throw for invalid degraded threshold', async () => {
@@ -625,7 +625,7 @@ describe('Thresholds Plugin Complete Coverage', () => {
     expect(() => context.thresholds.set({ degraded: 101 })).toThrow();
     expect(() => context.thresholds.set({ degraded: -5 })).toThrow();
 
-    kernel.destroy();
+    void kernel.destroy();
   });
 
   it('should reset thresholds to defaults', async () => {
@@ -647,7 +647,7 @@ describe('Thresholds Plugin Complete Coverage', () => {
     expect(current.healthy).toBe(80);
     expect(current.degraded).toBe(50);
 
-    kernel.destroy();
+    void kernel.destroy();
   });
 });
 
@@ -679,7 +679,7 @@ describe('Metrics Plugin Complete Coverage', () => {
     expect(json.status).toBe('healthy');
     expect(json.checks).toBeDefined();
 
-    kernel.destroy();
+    void kernel.destroy();
   });
 
   it('should format Prometheus metrics with all types', async () => {
@@ -717,7 +717,7 @@ describe('Metrics Plugin Complete Coverage', () => {
     expect(prom).toContain('health_score 65');
     expect(prom).toContain('health_uptime_seconds 7200');
 
-    kernel.destroy();
+    void kernel.destroy();
   });
 });
 
@@ -738,7 +738,7 @@ describe('Kernel Complete Coverage', () => {
     expect(eventReceived).toBe(true);
 
     await kernel.init();
-    kernel.destroy();
+    void kernel.destroy();
   });
 
   it('should list registered plugins', async () => {
@@ -752,7 +752,7 @@ describe('Kernel Complete Coverage', () => {
     expect(plugins).toContain('runner');
 
     await kernel.init();
-    kernel.destroy();
+    void kernel.destroy();
   });
 
   it('should handle plugin with all lifecycle hooks', async () => {
@@ -785,7 +785,7 @@ describe('Kernel Complete Coverage', () => {
     expect(installCalled).toBe(true);
     expect(initCalled).toBe(true);
 
-    kernel.destroy();
+    void kernel.destroy();
 
     expect(destroyCalled).toBe(true);
   });
@@ -801,7 +801,7 @@ describe('Kernel Complete Coverage', () => {
     const kernel = createHealthKernel({ port: 0 });
     kernel.use(httpPlugin);
     // Destroy without init should not throw
-    kernel.destroy();
+    void kernel.destroy();
   });
 
   it('should handle multiple destroy calls', async () => {
@@ -811,7 +811,7 @@ describe('Kernel Complete Coverage', () => {
     kernel.use(aggregatorPlugin);
 
     await kernel.init();
-    kernel.destroy();
-    kernel.destroy(); // Second destroy should not throw
+    void kernel.destroy();
+    void kernel.destroy(); // Second destroy should not throw
   });
 });

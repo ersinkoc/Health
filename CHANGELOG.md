@@ -5,6 +5,25 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- `RequestHandler` (the handler type of `Router` / `createRouter()`) is now
+  `(req, res) => void | Promise<void>`, documenting what the router already did:
+  async handlers are awaited for errors and a rejection is answered with 500.
+  `Route.handler` (from `getRoutes()`) keeps its `(req, res) => void` type.
+- `package.json` gains `typesVersions`, so TypeScript's legacy `node10` module
+  resolution finds the types of `@oxog/health/plugins`.
+
+### Internal
+
+- Tooling: adopted oxog-standard (ESLint 10 with typescript-eslint
+  recommended-type-checked, TypeScript 5.9, managed CI and Trusted Publishing
+  release workflows, packed-archive checks with publint and Are The Types Wrong).
+  Lint fixes in `src` are type-only, except the internal `request:health` event
+  handler, which no longer returns its (ignored) promise.
+
 ## [1.1.1] - 2026-12-01
 
 ### Fixed

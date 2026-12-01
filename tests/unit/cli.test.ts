@@ -181,9 +181,9 @@ describe('cli.ts - serveCommand', () => {
     process.on = vi.fn((event: string, handler: () => void) => {
       handlers.set(event, handler);
       return process;
-    }) as unknown as typeof process.on;
+    });
     const originalOff = process.off;
-    process.off = vi.fn() as unknown as typeof process.off;
+    process.off = vi.fn();
 
     const servePromise = serveCommand({
       port: 0, // Random available port

@@ -35,6 +35,7 @@ describe('Kernel Error Handling Coverage', () => {
       dependencies: [],
       install: () => {},
       onInit: () => {
+        // eslint-disable-next-line @typescript-eslint/only-throw-error -- covers plugins that throw a non-Error
         throw 'string error';
       },
     };
@@ -81,6 +82,7 @@ describe('Kernel Error Handling Coverage', () => {
       dependencies: [],
       install: () => {},
       onDestroy: () => {
+        // eslint-disable-next-line @typescript-eslint/only-throw-error -- covers plugins that throw a non-Error
         throw 'string error during destroy';
       },
     };
