@@ -23,7 +23,6 @@ export default defineConfig({
         'src/types.ts',           // Type definitions only
         'src/plugins/index.ts',   // Plugin barrel file
       ],
-      all: true,
       thresholds: {
         lines: 99,
         functions: 98.5,
