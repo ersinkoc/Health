@@ -36,7 +36,7 @@ describe('serve() Function Coverage', () => {
     await sleep(50);
 
     // Fetch health status
-    const response = await fetch(`http://localhost:${port}/health`);
+    const response = await fetch(`http://127.0.0.1:${port}/health`);
     const data = await response.json();
 
     expect(data.status).toBeDefined();
@@ -57,7 +57,7 @@ describe('serve() Function Coverage', () => {
     await sleep(50);
 
     // Fetch health endpoint - this uses condensed status
-    const response = await fetch(`http://localhost:${port}/health`);
+    const response = await fetch(`http://127.0.0.1:${port}/health`);
     const data = await response.json();
 
     // Condensed format should have uptime, score, status, checks

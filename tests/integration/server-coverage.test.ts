@@ -17,7 +17,7 @@ describe('Server Coverage - Metrics Formatting', () => {
       },
     });
 
-    const response = await fetch(`http://localhost:${server.port}/metrics`);
+    const response = await fetch(`http://127.0.0.1:${server.port}/metrics`);
     const text = await response.text();
 
     expect(text).toContain('# HELP health_check_status');
@@ -38,7 +38,7 @@ describe('Server Coverage - Metrics Formatting', () => {
       },
     });
 
-    const response = await fetch(`http://localhost:${server.port}/health`);
+    const response = await fetch(`http://127.0.0.1:${server.port}/health`);
     const json = await response.json() as {
       uptime: number;
       score: number;
@@ -121,9 +121,9 @@ describe('Server Coverage - Metrics Formatting', () => {
 
     // Make concurrent requests
     const [res1, res2, res3] = await Promise.all([
-      fetch(`http://localhost:${server.port}/health`),
-      fetch(`http://localhost:${server.port}/ready`),
-      fetch(`http://localhost:${server.port}/live`),
+      fetch(`http://127.0.0.1:${server.port}/health`),
+      fetch(`http://127.0.0.1:${server.port}/ready`),
+      fetch(`http://127.0.0.1:${server.port}/live`),
     ]);
 
     expect(res1.ok).toBe(true);
@@ -138,7 +138,7 @@ describe('Server Coverage - Metrics Formatting', () => {
       port: 0,
     });
 
-    const response = await fetch(`http://localhost:${server.port}/unknown`);
+    const response = await fetch(`http://127.0.0.1:${server.port}/unknown`);
     expect(response.status).toBe(404);
 
     await server.close();
@@ -152,7 +152,7 @@ describe('Server Coverage - Metrics Formatting', () => {
       },
     });
 
-    const response = await fetch(`http://localhost:${server.port}/health`, {
+    const response = await fetch(`http://127.0.0.1:${server.port}/health`, {
       method: 'OPTIONS',
     });
     // Server may return 204 (No Content), 404, or 405 for OPTIONS requests

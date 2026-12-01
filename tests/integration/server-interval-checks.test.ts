@@ -51,7 +51,7 @@ describe('Server Interval Checks Coverage', () => {
     await sleep(100);
 
     // Fetch Prometheus metrics
-    const response = await fetch(`http://localhost:${port}/metrics`);
+    const response = await fetch(`http://127.0.0.1:${port}/metrics`);
     const text = await response.text();
 
     expect(text).toContain('health_check_status');

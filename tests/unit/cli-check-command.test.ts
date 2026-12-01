@@ -52,7 +52,7 @@ describe('CLI Check Command Output Formats', () => {
       });
     });
 
-    await checkCommand(`http://localhost:${port}`, 'json');
+    await checkCommand(`http://127.0.0.1:${port}`, 'json');
 
     expect(mockConsoleLog).toHaveBeenCalled();
     const output = mockConsoleLog.mock.calls[0][0];
@@ -79,7 +79,7 @@ describe('CLI Check Command Output Formats', () => {
       });
     });
 
-    await checkCommand(`http://localhost:${port}`, 'table');
+    await checkCommand(`http://127.0.0.1:${port}`, 'table');
 
     expect(mockConsoleLog).toHaveBeenCalled();
     const calls = mockConsoleLog.mock.calls.map((c) => c[0]);
@@ -106,7 +106,7 @@ describe('CLI Check Command Output Formats', () => {
       });
     });
 
-    await checkCommand(`http://localhost:${port}`, 'minimal');
+    await checkCommand(`http://127.0.0.1:${port}`, 'minimal');
 
     expect(mockConsoleLog).toHaveBeenCalledWith('healthy');
     expect(process.exitCode).toBe(0);
@@ -125,7 +125,7 @@ describe('CLI Check Command Output Formats', () => {
       });
     });
 
-    await checkCommand(`http://localhost:${port}`, 'minimal');
+    await checkCommand(`http://127.0.0.1:${port}`, 'minimal');
 
     expect(mockConsoleLog).toHaveBeenCalledWith('degraded');
     expect(process.exitCode).toBe(1);
@@ -144,7 +144,7 @@ describe('CLI Check Command Output Formats', () => {
       });
     });
 
-    await checkCommand(`http://localhost:${port}`, 'minimal');
+    await checkCommand(`http://127.0.0.1:${port}`, 'minimal');
 
     expect(mockConsoleLog).toHaveBeenCalledWith('unhealthy');
     expect(process.exitCode).toBe(2);
@@ -179,7 +179,7 @@ describe('CLI Check Command Output Formats', () => {
       });
     });
 
-    await checkCommand(`http://localhost:${port}`, 'table');
+    await checkCommand(`http://127.0.0.1:${port}`, 'table');
 
     const calls = mockConsoleLog.mock.calls.map((c) => c[0]);
     // Check for status icons

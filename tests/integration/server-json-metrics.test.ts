@@ -22,7 +22,7 @@ describe('Server JSON Metrics', () => {
     await sleep(50);
 
     // Request JSON format metrics
-    const response = await fetch(`http://localhost:${port}/metrics`, {
+    const response = await fetch(`http://127.0.0.1:${port}/metrics`, {
       headers: {
         Accept: 'application/json',
       },
@@ -55,7 +55,7 @@ describe('Server JSON Metrics', () => {
     await sleep(50);
 
     // Request without Accept header (defaults to Prometheus)
-    const response = await fetch(`http://localhost:${port}/metrics`);
+    const response = await fetch(`http://127.0.0.1:${port}/metrics`);
 
     const text = await response.text();
     expect(text).toContain('# HELP');

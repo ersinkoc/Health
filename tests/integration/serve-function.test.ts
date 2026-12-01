@@ -18,7 +18,7 @@ describe('serve() Function', () => {
     expect(server.port).toBeGreaterThan(0);
 
     // Test that server is running
-    const response = await fetch(`http://localhost:${server.port}/health`);
+    const response = await fetch(`http://127.0.0.1:${server.port}/health`);
     expect(response.status).toBe(200);
 
     await server.close();
@@ -35,7 +35,7 @@ describe('serve() Function', () => {
 
     await sleep(50);
 
-    const response = await fetch(`http://localhost:${server.port}/health`);
+    const response = await fetch(`http://127.0.0.1:${server.port}/health`);
     const data = await response.json();
 
     expect(data.status).toBeDefined();
@@ -54,7 +54,7 @@ describe('serve() Function', () => {
 
     await sleep(50);
 
-    const response = await fetch(`http://localhost:${server.port}/metrics`);
+    const response = await fetch(`http://127.0.0.1:${server.port}/metrics`);
     const text = await response.text();
 
     expect(text).toContain('health_');

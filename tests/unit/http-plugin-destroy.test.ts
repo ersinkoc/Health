@@ -30,7 +30,7 @@ describe('HTTP Plugin onDestroy Coverage', () => {
 
     // Server should be closed now (attempting to connect should fail)
     try {
-      await fetch(`http://localhost:${port}/health`);
+      await fetch(`http://127.0.0.1:${port}/health`);
       // If we get here, server might still be running briefly
     } catch {
       // Expected - server is closed
