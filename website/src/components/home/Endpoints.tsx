@@ -4,22 +4,27 @@ const endpoints = [
   {
     method: 'GET',
     path: '/health',
-    description: 'Full health status with all checks',
+    description: 'Full health status with all checks: 200 when healthy or degraded, 503 when unhealthy',
   },
   {
     method: 'GET',
     path: '/ready',
-    description: 'Kubernetes readiness probe',
+    description: 'Kubernetes readiness probe: 200 {"ready": true}, 503 {"ready": false, "failed": [...]}',
   },
   {
     method: 'GET',
     path: '/live',
-    description: 'Kubernetes liveness probe',
+    description: 'Kubernetes liveness probe: always 200 while the process responds',
   },
   {
     method: 'GET',
     path: '/metrics',
-    description: 'Prometheus/JSON metrics',
+    description: 'Prometheus text format, or JSON with Accept: application/json',
+  },
+  {
+    method: 'GET',
+    path: '/status',
+    description: 'Alias of /health',
   },
 ];
 

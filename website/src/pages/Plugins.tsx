@@ -28,46 +28,46 @@ const optionalPlugins = [
   },
   {
     name: 'cli',
-    description: 'CLI commands (serve, check) with argument parsing',
+    description: 'CLI commands (serve, check) with argument parsing; also available as the health bin',
     usage: "kernel.use(cliPlugin)",
   },
   {
     name: 'thresholds',
-    description: 'Configurable warning/critical thresholds',
+    description: 'Read and change the healthy/degraded score thresholds at runtime (context.thresholds)',
     usage: "kernel.use(thresholdsPlugin)",
   },
   {
     name: 'history',
-    description: 'Check history retention for trends and analysis',
+    description: 'Keeps recent check results per check, with trend analysis (context.history)',
     usage: "kernel.use(historyPlugin)",
   },
 ];
 
-const customPluginExample = `import { health } from '@oxog/health';
-import type { Plugin, HealthContext } from '@oxog/health';
+const customPluginExample = `import {
+  health,
+  httpPlugin,
+  runnerPlugin,
+  aggregatorPlugin,
+  metricsPlugin,
+} from '@oxog/health';
+import type { Plugin, HealthContext, CheckResult } from '@oxog/health';
 
 // Define a custom plugin
 const loggingPlugin: Plugin<HealthContext> = {
   name: 'logging',
   version: '1.0.0',
-  dependencies: ['runner'], // Depends on runner plugin
+  dependencies: ['runner'], // initialized after the runner plugin
 
   install(kernel) {
-    // Access kernel features
-    const runner = kernel.getPlugin('runner');
-
-    // Register event handlers
-    kernel.on('check:start', (name) => {
-      console.log(\`[LOG] Check started: \${name}\`);
-    });
-
-    kernel.on('check:complete', (name, result) => {
-      console.log(\`[LOG] Check completed: \${name} - \${result.status}\`);
+    // The runner emits 'check:completed' after every (interval) check run
+    kernel.on('check:completed', (data) => {
+      const { name, result } = data as { name: string; result: CheckResult; duration: number };
+      console.log(\`[LOG] \${name}: \${result.status}\`);
     });
   },
 
   onInit(context) {
-    console.log('[LOG] Logging plugin initialized');
+    console.log(\`[LOG] watching \${context.checks.size} check(s)\`);
   },
 
   onDestroy() {
@@ -79,10 +79,29 @@ const loggingPlugin: Plugin<HealthContext> = {
   },
 };
 
-// Use the custom plugin
-const kernel = health.create();
-kernel.use(loggingPlugin);
-await kernel.init();`;
+// health.create() returns an empty kernel: add the plugins you need
+const kernel = health.create({
+  port: 9000,
+  interval: '10s',
+  checks: {
+    database: async () => {
+      await db.ping();
+    },
+  },
+});
+
+kernel
+  .use(httpPlugin)       // HTTP server with /health, /ready, /live, /metrics
+  .use(runnerPlugin)     // interval checks, emits check:completed
+  .use(aggregatorPlugin) // scoring
+  .use(metricsPlugin)
+  .use(loggingPlugin);
+
+await kernel.init();
+console.log(kernel.listPlugins()); // ['http', 'runner', 'aggregator', 'metrics', 'logging']
+
+// Later: stop timers and close the server
+await kernel.destroy();`;
 
 export function Plugins() {
   return (
@@ -123,7 +142,9 @@ export function Plugins() {
             Core Plugins
           </h2>
           <p className="text-[hsl(var(--muted-foreground))] mb-6">
-            These plugins are automatically loaded when using <code>health.serve()</code>
+            <code>health.serve()</code> provides this functionality out of the box. When you
+            build your own kernel with <code>health.create()</code>, add them with{' '}
+            <code>kernel.use()</code>
           </p>
 
           <div className="space-y-4">
@@ -142,7 +163,7 @@ export function Plugins() {
                   <div className="flex items-center gap-2 mb-1">
                     <h3 className="font-semibold">{plugin.name}</h3>
                     <span className="px-2 py-0.5 rounded text-xs bg-[hsl(var(--primary)/0.1)] text-[hsl(var(--primary))]">
-                      Auto-loaded
+                      Core
                     </span>
                   </div>
                   <p className="text-sm text-[hsl(var(--muted-foreground))]">

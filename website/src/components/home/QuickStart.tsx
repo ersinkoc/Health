@@ -5,18 +5,20 @@ const basicExample = `import { health } from '@oxog/health';
 const server = await health.serve({
   port: 9000,
   checks: {
+    // Resolving (or returning true) = healthy, throwing or returning false = unhealthy
     database: async () => {
       await db.ping();
-      return { status: 'healthy', latency: 5 };
     },
-    redis: async () => {
-      await redis.ping();
-      return { status: 'healthy', latency: 2 };
+    // Return a CheckResult to report 'degraded' or attach metadata
+    queue: async () => {
+      const lag = await queue.lag();
+      return { status: lag > 1000 ? 'degraded' : 'healthy', metadata: { lag } };
     },
   },
 });
 
-console.log(\`Server running on port \${server.port}\`);`;
+console.log(\`Health server running on port \${server.port}\`);
+// GET /health -> 200 (healthy / degraded) or 503 (unhealthy)`;
 
 export function QuickStart() {
   return (

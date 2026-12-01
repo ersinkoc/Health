@@ -23,16 +23,13 @@ const server = await health.serve({
   checks: {
     database: async () => {
       await db.ping();
-      return { status: 'healthy', latency: 5 };
     },
     redis: async () => {
       await redis.ping();
-      return { status: 'healthy', latency: 2 };
     },
     api: async () => {
       const res = await fetch('https://api.example.com/health');
-      if (!res.ok) throw new Error('API unhealthy');
-      return { status: 'healthy' };
+      if (!res.ok) throw new Error(\`API answered \${res.status}\`);
     },
   },
 });`,
@@ -51,15 +48,19 @@ const server = await health.serve({
 const server = await health.serve({
   port: 9000,
   checks: {
-    // Critical - failure = unready
+    // Critical: failure = unhealthy (/ready and /health answer 503)
     database: {
-      handler: () => db.ping(),
+      handler: async () => {
+        await db.ping();
+      },
       critical: true,
       timeout: 5000,
     },
-    // Non-critical - failure = degraded
+    // Non-critical: failure lowers the score (here 50 -> degraded, still ready)
     cache: {
-      handler: () => cache.ping(),
+      handler: async () => {
+        await cache.ping();
+      },
       critical: false,
       timeout: 2000,
     },
@@ -67,8 +68,8 @@ const server = await health.serve({
 });
 
 // Kubernetes will use:
-// /live - Always 200 if server responds
-// /ready - 503 if critical checks fail`,
+// /live  - 200 while the process responds
+// /ready - 503 {"ready": false, "failed": ["database"]} when unhealthy`,
         language: 'typescript',
       },
       {
@@ -115,17 +116,21 @@ const server = await health.serve({
   port: 9000,
   checks: {
     database: {
-      handler: () => db.ping(),
+      handler: async () => {
+        await db.ping();
+      },
       critical: true,
       weight: 50,  // 50% of total score
     },
     redis: {
-      handler: () => redis.ping(),
+      handler: async () => {
+        await redis.ping();
+      },
       critical: false,
       weight: 30,  // 30% of total score
     },
     api: {
-      handler: () => fetch(apiUrl),
+      handler: async () => (await fetch(apiUrl)).ok, // false = unhealthy
       critical: false,
       weight: 20,  // 20% of total score
     },
@@ -133,9 +138,13 @@ const server = await health.serve({
   thresholds: {
     healthy: 80,   // score >= 80 = healthy
     degraded: 50,  // score >= 50 = degraded
-    // score < 50 = unhealthy
+    // score < 50 = unhealthy; a failing critical check is always unhealthy
   },
-});`,
+});
+
+// redis down          -> score 70 -> degraded  (200)
+// redis + api down    -> score 50 -> degraded  (200)
+// database down       -> unhealthy             (503)`,
         language: 'typescript',
       },
     ],
@@ -146,14 +155,15 @@ const server = await health.serve({
       {
         title: 'CLI Commands',
         description: 'Using the command-line interface',
-        code: `# Start health server
+        code: `# Start health server (the CLI has no check definitions: always healthy)
 npx @oxog/health serve --port 9000
 
 # Check remote endpoint
 npx @oxog/health check http://localhost:9000/health
 
-# Check with JSON output
+# Check with JSON output, or print only the status
 npx @oxog/health check http://localhost:9000/health --format json
+npx @oxog/health check http://localhost:9000/health --quiet
 
 # Exit codes:
 # 0 = healthy
