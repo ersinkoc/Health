@@ -111,7 +111,7 @@ npx @oxog/health check http://localhost:9000/health
 
 ```typescript
 {
-  handler: () => Promise<CheckResult>,
+  handler: () => unknown,  // any value or promise; false = unhealthy, a CheckResult keeps its status
   timeout?: number,        // Override global timeout
   retries?: number,        // Override global retries
   critical?: boolean,      // Failure marks service unhealthy

@@ -42,22 +42,25 @@ try {
   run(process.execPath, ['check.mjs'], project);
   run(process.execPath, ['check.cjs'], project);
 
+  // Typed smoke tests (type tests, README examples) are type-checked against the installed archive.
+  const smokeDir = join(root, 'tests/package');
+  const typedSmokeTests = existsSync(smokeDir) ? readdirSync(smokeDir).filter(name => /\.ts$/.test(name)) : [];
+  for (const name of typedSmokeTests) copyFileSync(join(smokeDir, name), join(project, name));
   writeFileSync(join(project, 'types.mts'), `${specifiers.map((s, i) => `import * as t${i} from '${s}';`).join('\n')}\nexport { ${specifiers.map((_, i) => `t${i}`).join(', ')} };\n`);
   writeFileSync(join(project, 'types.cts'), `${specifiers.map((s, i) => `import t${i} = require('${s}');`).join('\n')}\nexport { ${specifiers.map((_, i) => `t${i}`).join(', ')} };\n`);
   run(process.execPath, [
     join(root, 'node_modules/typescript/bin/tsc'),
     '--noEmit', '--strict', '--module', 'NodeNext', '--moduleResolution', 'NodeNext',
     '--types', 'node', '--typeRoots', join(root, 'node_modules/@types'),
-    'types.mts', 'types.cts',
+    'types.mts', 'types.cts', ...typedSmokeTests,
   ], project);
   // Package-specific smoke tests run against the installed archive.
-  const smokeDir = join(root, 'tests/package');
   const smokeTests = existsSync(smokeDir) ? readdirSync(smokeDir).filter(name => /\.(mjs|cjs)$/.test(name)) : [];
   for (const name of smokeTests) {
     copyFileSync(join(smokeDir, name), join(project, name));
     run(process.execPath, [name], project);
   }
-  console.log(`Package ${manifest.name}@${manifest.version} verified (${specifiers.length} entry points, ${smokeTests.length} smoke tests)`);
+  console.log(`Package ${manifest.name}@${manifest.version} verified (${specifiers.length} entry points, ${smokeTests.length} smoke tests, ${typedSmokeTests.length} typed examples)`);
 } finally {
   rmSync(project, { recursive: true, force: true });
 }

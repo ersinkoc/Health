@@ -12,22 +12,43 @@ import type * as http from 'http';
 // ============================================================================
 
 /**
+ * Value a check handler may return or resolve to:
+ * - `false` → `unhealthy`
+ * - a {@link CheckResult} → its `status`
+ * - anything else (nothing, `true`, `'PONG'` from `redis.ping()`, a driver
+ *   response object, ...) → `healthy`
+ *
+ * Any value is accepted; `CheckResult` is listed so that object literals
+ * returned from a handler are typed (and completed) as a `CheckResult`.
+ */
+export type CheckHandlerResult =
+  | CheckResult
+  | boolean
+  | string
+  | number
+  | bigint
+  | symbol
+  | object
+  | null
+  | undefined
+  | void;
+
+/**
  * Health check handler function type.
- * Can return void (success), boolean, or detailed result.
+ * Throwing, rejecting or timing out marks the check `unhealthy`; see
+ * {@link CheckHandlerResult} for how the returned value is interpreted.
  *
  * @example
  * ```typescript
+ * const redisCheck: CheckHandler = () => redis.ping(); // resolves to 'PONG' → healthy
+ *
  * const databaseCheck: CheckHandler = async () => {
  *   await db.ping();
  *   return { status: 'healthy', latency: 5 };
  * };
  * ```
  */
-export type CheckHandler = () =>
-  | void
-  | boolean
-  | CheckResult
-  | Promise<void | boolean | CheckResult>;
+export type CheckHandler = () => CheckHandlerResult | PromiseLike<CheckHandlerResult>;
 
 /**
  * Detailed health check result.

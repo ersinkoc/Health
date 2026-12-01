@@ -84,9 +84,7 @@ const kernel = health.create({
   port: 9000,
   interval: '10s',
   checks: {
-    database: async () => {
-      await db.ping();
-    },
+    database: () => db.ping(),
   },
 });
 

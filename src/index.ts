@@ -24,6 +24,7 @@
 import type {
   ServeOptions,
   CheckHandler,
+  CheckHandlerResult,
   CheckConfig,
   CheckResult,
   CheckStatus,
@@ -64,6 +65,7 @@ import { historyPlugin, historyPluginWithOptions } from './plugins/optional/hist
 export type {
   ServeOptions,
   CheckHandler,
+  CheckHandlerResult,
   CheckConfig,
   CheckResult,
   CheckStatus,

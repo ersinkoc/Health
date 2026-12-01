@@ -16,8 +16,8 @@ import { health } from '@oxog/health';
 const server = await health.serve({
   port: 9000,
   checks: {
-    database: async () => { await db.ping(); },
-    redis: async () => { await redis.ping(); }
+    database: () => db.ping(),
+    redis: () => redis.ping()
   }
 });
 ```
@@ -80,8 +80,8 @@ with `kernel.use(httpPlugin).use(runnerPlugin).use(aggregatorPlugin)` and call
 await health.serve({
   port: 9000,
   checks: {
-    database: { handler: async () => { await db.ping(); }, critical: true },
-    redis: { handler: async () => { await redis.ping(); }, critical: false }
+    database: { handler: () => db.ping(), critical: true },
+    redis: { handler: () => redis.ping(), critical: false }
   }
 });
 ```
@@ -126,7 +126,7 @@ npx @oxog/health check http://localhost:9000/health   # exit 0 healthy, 1 degrad
 
 ```typescript
 {
-  handler: () => void | boolean | CheckResult | Promise<void | boolean | CheckResult>,
+  handler: () => unknown,  // any value or promise; false = unhealthy, a CheckResult keeps its status
   timeout?: number,        // Override global timeout
   retries?: number,        // Override global retries
   critical?: boolean,      // Failure marks service unhealthy

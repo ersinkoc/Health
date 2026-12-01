@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.1] - 2026-12-01
+
+### Fixed
+
+- The `CheckHandler` type only allowed handlers returning `void`, `boolean` or a `CheckResult`, so checks written the way the README shows them (`redis: () => redis.ping()` with `ping(): Promise<string>`, or a driver call resolving to a result object) failed to compile with TS2322, although at runtime any resolved value already counted as healthy. Handlers may now return or resolve to any value (new exported type `CheckHandlerResult`); object literals returned from a handler are still typed as `CheckResult`, so `status` keeps its `'healthy' | 'degraded' | 'unhealthy'` type.
+
 ## [1.1.0] - 2026-11-30
 
 ### Fixed

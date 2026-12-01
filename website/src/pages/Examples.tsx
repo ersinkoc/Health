@@ -21,12 +21,8 @@ console.log(\`Health server running on port \${server.port}\`);`,
 const server = await health.serve({
   port: 9000,
   checks: {
-    database: async () => {
-      await db.ping();
-    },
-    redis: async () => {
-      await redis.ping();
-    },
+    database: () => db.ping(),
+    redis: () => redis.ping(),
     api: async () => {
       const res = await fetch('https://api.example.com/health');
       if (!res.ok) throw new Error(\`API answered \${res.status}\`);
@@ -50,17 +46,13 @@ const server = await health.serve({
   checks: {
     // Critical: failure = unhealthy (/ready and /health answer 503)
     database: {
-      handler: async () => {
-        await db.ping();
-      },
+      handler: () => db.ping(),
       critical: true,
       timeout: 5000,
     },
     // Non-critical: failure lowers the score (here 50 -> degraded, still ready)
     cache: {
-      handler: async () => {
-        await cache.ping();
-      },
+      handler: () => cache.ping(),
       critical: false,
       timeout: 2000,
     },
@@ -116,16 +108,12 @@ const server = await health.serve({
   port: 9000,
   checks: {
     database: {
-      handler: async () => {
-        await db.ping();
-      },
+      handler: () => db.ping(),
       critical: true,
       weight: 50,  // 50% of total score
     },
     redis: {
-      handler: async () => {
-        await redis.ping();
-      },
+      handler: () => redis.ping(),
       critical: false,
       weight: 30,  // 30% of total score
     },

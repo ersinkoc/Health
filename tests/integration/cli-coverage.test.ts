@@ -176,7 +176,7 @@ describe('CLI Plugin Coverage', () => {
     it('should output version string', () => {
       const consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
       displayVersion();
-      expect(consoleSpy).toHaveBeenCalledWith('@oxog/health v1.1.0');
+      expect(consoleSpy).toHaveBeenCalledWith('@oxog/health v1.1.1');
       consoleSpy.mockRestore();
     });
   });

@@ -31,13 +31,13 @@ import { health } from '@oxog/health';
 const server = await health.serve({
   port: 9000,
   checks: {
-    database: async () => {
-      await db.ping();
-      return { status: 'healthy', latency: 5 };
-    },
-    redis: async () => {
-      await redis.ping();
-      return { status: 'healthy', latency: 2 };
+    // Resolving with any value (e.g. 'PONG') = healthy; throwing, rejecting or false = unhealthy
+    database: () => db.ping(),
+    redis: () => redis.ping(),
+    // Return a CheckResult to report 'degraded' or attach metadata
+    queue: async () => {
+      const lag = await queue.lag();
+      return { status: lag > 1000 ? 'degraded' : 'healthy', metadata: { lag } };
     },
   },
 });
@@ -59,7 +59,8 @@ are sent with `Cache-Control: no-store`.
 
 ## Checks
 
-A check is a function (or `{ handler, ... }` object) that may return:
+A check is a function (or `{ handler, ... }` object) that may return or resolve to
+any value (the `CheckHandler` type accepts any value since 1.1.1):
 
 - nothing, `true`, or any other value (e.g. `'PONG'` from `redis.ping()`) → `healthy`
 - `false` → `unhealthy`

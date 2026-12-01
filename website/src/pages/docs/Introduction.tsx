@@ -10,9 +10,7 @@ const server = await health.serve({
   port: 9000,
   host: '0.0.0.0',
   checks: {
-    database: async () => {
-      await db.ping();
-    },
+    database: () => db.ping(),
   },
 });
 
@@ -33,10 +31,8 @@ const checkKinds = `import { health } from '@oxog/health';
 const server = await health.serve({
   port: 9000,
   checks: {
-    // 1. Resolve or return true -> healthy; throw, reject or return false -> unhealthy
-    database: async () => {
-      await db.ping();
-    },
+    // 1. Resolve with any value -> healthy; throw, reject or return false -> unhealthy
+    database: () => db.ping(),
     payments: async () => (await fetch('https://payments.internal/ping')).ok,
 
     // 2. Return a CheckResult for 'degraded', metadata or a custom error
@@ -50,9 +46,7 @@ const server = await health.serve({
 
     // 3. Use a CheckConfig for per-check options
     cache: {
-      handler: async () => {
-        await cache.ping();
-      },
+      handler: () => cache.ping(),
       timeout: 2000,   // ms, default: server timeout (5000)
       retries: 1,      // default: server retries (2)
       critical: false, // a failing critical check makes the service unhealthy
@@ -63,9 +57,7 @@ const server = await health.serve({
 });
 
 // Add or remove checks at runtime
-server.register('search', async () => {
-  await search.ping();
-});
+server.register('search', () => search.ping());
 server.unregister('search');`;
 
 const healthResponse = `{
@@ -104,8 +96,8 @@ const scoring = `import { health } from '@oxog/health';
 await health.serve({
   port: 9000,
   checks: {
-    database: { handler: async () => { await db.ping(); }, critical: true, weight: 60 },
-    cache: { handler: async () => { await cache.ping(); }, weight: 40 },
+    database: { handler: () => db.ping(), critical: true, weight: 60 },
+    cache: { handler: () => cache.ping(), weight: 40 },
   },
   thresholds: {
     healthy: 80,  // score >= 80 -> healthy
@@ -121,9 +113,7 @@ const pluginUsage = `import { health, httpPlugin, runnerPlugin, aggregatorPlugin
 const kernel = health.create({
   port: 9000,
   checks: {
-    database: async () => {
-      await db.ping();
-    },
+    database: () => db.ping(),
   },
 });
 

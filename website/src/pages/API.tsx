@@ -10,9 +10,7 @@ const server = await health.serve({
   retries: 2,
   interval: '30s',
   checks: {
-    database: async () => {
-      await db.ping();
-    },
+    database: () => db.ping(),
   },
   thresholds: {
     healthy: 80,
@@ -24,12 +22,8 @@ const healthCheck = `import { health } from '@oxog/health';
 
 const result = await health.check({
   checks: {
-    database: async () => {
-      await db.ping();
-    },
-    redis: async () => {
-      await redis.ping();
-    },
+    database: () => db.ping(),
+    redis: () => redis.ping(),
   },
   timeout: 5000,  // per check, default 5000
   parallel: true, // default true

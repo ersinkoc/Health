@@ -5,10 +5,8 @@ const basicExample = `import { health } from '@oxog/health';
 const server = await health.serve({
   port: 9000,
   checks: {
-    // Resolving (or returning true) = healthy, throwing or returning false = unhealthy
-    database: async () => {
-      await db.ping();
-    },
+    // Resolving with any value (e.g. 'PONG') = healthy; throwing, rejecting or false = unhealthy
+    database: () => db.ping(),
     // Return a CheckResult to report 'degraded' or attach metadata
     queue: async () => {
       const lag = await queue.lag();
