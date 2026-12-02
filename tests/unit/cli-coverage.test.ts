@@ -187,7 +187,7 @@ describe('CLI displayVersion', () => {
   it('should display version', () => {
     const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
     displayVersion();
-    expect(logSpy).toHaveBeenCalledWith('@oxog/health v1.3.0');
+    expect(logSpy).toHaveBeenCalledWith('@oxog/health v1.3.1');
     logSpy.mockRestore();
   });
 });
