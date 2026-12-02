@@ -158,7 +158,7 @@ export class Router {
    * @returns Route match result or null if not found
    */
   match(method: string, url: string): RouteMatch | null {
-    const normalizedUrl = this.normalizePath(stripQuery(url));
+    const normalizedUrl = this.normalizeRequestPath(stripQuery(url));
     const upperMethod = method.toUpperCase();
     const routes = this.routes.get(upperMethod) || [];
 
@@ -185,7 +185,7 @@ export class Router {
    * @returns Route match result or null if not found
    */
   matchAny(url: string): RouteMatch | null {
-    const normalizedUrl = this.normalizePath(stripQuery(url));
+    const normalizedUrl = this.normalizeRequestPath(stripQuery(url));
 
     for (const routes of this.routes.values()) {
       for (const route of routes) {
@@ -282,16 +282,28 @@ export class Router {
   // ============================================================================
 
   /**
-   * Normalize a path by adding base path and removing trailing slashes.
+   * Normalize a route path: prefix the base path (unless the path already
+   * starts with it as a whole segment) and remove trailing slashes.
    */
   private normalizePath(path: string): string {
     let normalized = path;
 
     // Add base path if not already present
-    if (this.basePath !== '/' && !normalized.startsWith(this.basePath)) {
-      const separator = this.basePath.endsWith('/') ? '' : '/';
-      normalized = this.basePath + separator + normalized.replace(/^\//, '');
+    const base = this.basePath.replace(/\/+$/, '');
+    if (base !== '' && normalized !== base && !normalized.startsWith(`${base}/`)) {
+      normalized = `${base}/${normalized.replace(/^\//, '')}`;
     }
+
+    return this.normalizeRequestPath(normalized);
+  }
+
+  /**
+   * Normalize a request path: remove trailing slashes and ensure a leading
+   * slash. The base path is never added: a request outside the base path does
+   * not match any route.
+   */
+  private normalizeRequestPath(path: string): string {
+    let normalized = path;
 
     // Remove trailing slashes (except for root)
     if (normalized !== '/' && normalized.endsWith('/')) {

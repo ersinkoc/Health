@@ -208,3 +208,16 @@ describe('checks named like Object.prototype members', () => {
     }
   });
 });
+
+describe('basePath', () => {
+  it('serves only the prefixed paths; unprefixed paths answer 404', async () => {
+    const server = await start({ basePath: '/api', checks: { ok: () => true } });
+    for (const endpoint of ['health', 'ready', 'live', 'metrics', 'status']) {
+      expect((await request(server.port, 'GET', `/api/${endpoint}`)).status).toBe(200);
+      expect((await request(server.port, 'GET', `/${endpoint}`)).status).toBe(404);
+      expect((await request(server.port, 'HEAD', `/${endpoint}`)).status).toBe(404);
+      expect((await request(server.port, 'POST', `/${endpoint}`)).status).toBe(404);
+      expect((await request(server.port, 'POST', `/api/${endpoint}`)).status).toBe(405);
+    }
+  });
+});

@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- With a `basePath` such as `'/api'`, the endpoints also answered without the
+  prefix (`/health` was served like `/api/health`), because the router added the
+  base path to request URLs. Only the prefixed paths match now; `/health` and the
+  other unprefixed paths answer `404`. The same applies to `Router` /
+  `createRouter({ basePath })`: `match()`/`handle()` take the full request path,
+  and a route path is prefixed only when it does not already start with the base
+  path as a whole segment (`'/apix'` becomes `'/api/apix'`).
+
 ## [1.3.0] - 2026-12-02
 
 ### Fixed

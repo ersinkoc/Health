@@ -54,7 +54,8 @@ console.log(`Server running on http://0.0.0.0:${server.port}`);
 | `GET /live` | Kubernetes liveness probe (always `200` while the process answers) |
 | `GET /metrics` | Prometheus text, or JSON with `Accept: application/json` |
 
-Query strings are ignored for routing (`/health?verbose=1` works). All responses
+With `basePath` (for example `'/api'`) the endpoints are served only under it
+(`/api/health`); unprefixed paths answer `404`. Query strings are ignored for routing (`/health?verbose=1` works). All responses
 are sent with `Cache-Control: no-store`.
 
 ## Checks
