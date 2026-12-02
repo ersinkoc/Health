@@ -9,6 +9,9 @@
 // Timeout
 // ============================================================================
 
+/** Largest delay accepted by setTimeout (about 24.8 days). */
+const MAX_TIMER_DELAY = 2_147_483_647;
+
 /**
  * Add a timeout to a promise.
  *
@@ -23,9 +26,10 @@ export function timeout<T>(
   error?: Error
 ): Promise<T> {
   return new Promise((resolve, reject) => {
+    // Larger delays (and Infinity) would overflow the timer and fire after 1ms.
     const timer = setTimeout(() => {
       reject(error || new Error(`Promise timed out after ${ms}ms`));
-    }, ms);
+    }, Math.min(ms, MAX_TIMER_DELAY));
 
     promise
       .then(resolve)

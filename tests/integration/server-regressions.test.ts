@@ -1,0 +1,133 @@
+/**
+ * @oxog/health - Regression tests for HTTP method handling, server lifecycle
+ * and check scheduling defects fixed after 1.2.0.
+ *
+ * Servers bind to 127.0.0.1 on an ephemeral port.
+ */
+
+import { describe, it, expect, afterEach } from 'vitest';
+import http from 'node:http';
+import { serve, createServer, createCheckRunner } from '../../src/index.js';
+import { ServerError } from '../../src/errors.js';
+import type { HealthServer, ServeOptions } from '../../src/types.js';
+
+interface Reply {
+  status: number;
+  body: string;
+  type: string | undefined;
+}
+
+function request(port: number, method: string, path: string): Promise<Reply> {
+  return new Promise((resolve, reject) => {
+    const req = http.request({ host: '127.0.0.1', port, path, method, agent: false }, (res) => {
+      let body = '';
+      res.setEncoding('utf8');
+      res.on('data', (chunk: string) => (body += chunk));
+      res.on('end', () =>
+        resolve({ status: res.statusCode ?? 0, body, type: res.headers['content-type'] })
+      );
+    });
+    req.on('error', reject);
+    req.end();
+  });
+}
+
+function deferred<T = void>(): { promise: Promise<T>; resolve: (value: T) => void } {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((r) => (resolve = r));
+  return { promise, resolve };
+}
+
+const servers: HealthServer[] = [];
+async function start(options: Omit<ServeOptions, 'port'>): Promise<HealthServer> {
+  const server = await serve({ host: '127.0.0.1', interval: 0, ...options, port: 0 });
+  servers.push(server);
+  return server;
+}
+
+afterEach(async () => {
+  await Promise.all(servers.splice(0).map((s) => s.close()));
+});
+
+describe('HEAD requests', () => {
+  it('answer like GET without a body on every endpoint', async () => {
+    const ok = await start({ checks: { ok: () => true } });
+    for (const path of ['/health', '/ready', '/live', '/metrics', '/status']) {
+      const get = await request(ok.port, 'GET', path);
+      const head = await request(ok.port, 'HEAD', path);
+      expect(head.status).toBe(get.status);
+      expect(head.type).toBe(get.type);
+      expect(head.body).toBe('');
+    }
+    expect((await request(ok.port, 'HEAD', '/missing')).status).toBe(404);
+  });
+
+  it('report 503 when unhealthy', async () => {
+    const bad = await start({ checks: { db: { handler: () => false, critical: true } } });
+    expect((await request(bad.port, 'HEAD', '/health')).status).toBe(503);
+    expect((await request(bad.port, 'HEAD', '/ready')).status).toBe(503);
+  });
+});
+
+describe('close() while start() is pending', () => {
+  it('rejects start() and leaves no listener or timer behind', async () => {
+    const server = createServer({ host: '127.0.0.1', port: 0, checks: { a: () => true } });
+    const internals = server as unknown as {
+      server: http.Server | null;
+      checkIntervals: Map<string, unknown>;
+    };
+    const starting = server.start();
+    const raw = internals.server as http.Server;
+    const closing = server.close();
+    await expect(starting).rejects.toBeInstanceOf(ServerError);
+    await closing;
+    expect(raw.listening).toBe(false);
+    expect(internals.server).toBeNull();
+    expect(internals.checkIntervals.size).toBe(0);
+
+    // The instance can still be started afterwards.
+    await server.start();
+    servers.push(server);
+    expect((await request(server.port, 'GET', '/live')).status).toBe(200);
+  });
+});
+
+describe('re-registering a check while its previous run is in flight', () => {
+  it('runs and reports the new check instead of waiting on the old run', async () => {
+    const gate = deferred();
+    const server = createServer({
+      host: '127.0.0.1',
+      port: 0,
+      checks: {
+        db: async () => {
+          await gate.promise;
+          return true;
+        },
+      },
+    });
+    const first = server.status();
+    server.register('db', { handler: () => false, critical: true });
+    const second = await server.status();
+    expect(second.status).toBe('unhealthy');
+    expect(second.checks['db']?.status).toBe('unhealthy');
+
+    gate.resolve();
+    await first;
+    // The late result of the replaced check is discarded.
+    expect((await server.status()).checks['db']?.status).toBe('unhealthy');
+  });
+});
+
+describe('check timeouts above the timer limit', () => {
+  it('do not fire immediately', async () => {
+    const runner = createCheckRunner({ retries: 0 });
+    for (const timeout of [2 ** 31, Infinity]) {
+      const gate = deferred<boolean>();
+      const run = runner.runSafe('slow', { handler: () => gate.promise, timeout });
+      // An overflowing timer fires after 1ms.
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      gate.resolve(true);
+      expect((await run).result.status).toBe('healthy');
+    }
+  });
+});

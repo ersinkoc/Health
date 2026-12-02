@@ -159,11 +159,8 @@ export class Router {
    */
   match(method: string, url: string): RouteMatch | null {
     const normalizedUrl = this.normalizePath(stripQuery(url));
-    const routes = this.routes.get(method.toUpperCase());
-
-    if (!routes) {
-      return null;
-    }
+    const upperMethod = method.toUpperCase();
+    const routes = this.routes.get(upperMethod) || [];
 
     for (const route of routes) {
       const match = route.pattern.exec(normalizedUrl);
@@ -171,6 +168,11 @@ export class Router {
         const params = this.extractParams(route.path, match);
         return { route, params, captures: match };
       }
+    }
+
+    // HEAD is answered by the GET handler; Node drops the body of HEAD responses.
+    if (upperMethod === 'HEAD') {
+      return this.match('GET', url);
     }
 
     return null;

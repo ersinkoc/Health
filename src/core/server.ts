@@ -76,7 +76,8 @@ export class HealthServerImpl implements HealthServer {
   private checkResults: Map<string, RunResult> = new Map();
   private checkIntervals: Map<string, ReturnType<typeof setInterval>> = new Map();
   private executions: Map<string, number> = new Map();
-  private inflight: Map<string, Promise<void>> = new Map();
+  private inflight: Map<string, { config: CheckConfig; run: Promise<void> }> = new Map();
+  private abortStart: (() => void) | null = null;
   private refreshing: Promise<void> | null = null;
   private lastRefresh = 0;
   private closing = false;
@@ -139,16 +140,27 @@ export class HealthServerImpl implements HealthServer {
       const server = this.createServer();
       this.server = server;
 
-      const onError = (error: Error): void => {
+      const settle = (): void => {
         server.off('listening', onListening);
+        server.off('error', onError);
+        this.abortStart = null;
+      };
+      const onError = (error: Error): void => {
+        settle();
         this.server = null;
         reject(new ServerError(`Failed to start server: ${error.message}`, error));
       };
       const onListening = (): void => {
-        server.off('error', onError);
+        settle();
         this._startTime = new Date();
         this.startIntervalChecks();
         resolve();
+      };
+      // close() before the server is listening cancels the listen; settle the
+      // start() promise instead of leaving it pending forever.
+      this.abortStart = (): void => {
+        settle();
+        reject(new ServerError('Server was closed before it started listening'));
       };
 
       server.once('error', onError);
@@ -176,6 +188,7 @@ export class HealthServerImpl implements HealthServer {
     if (!server) {
       return;
     }
+    this.abortStart?.();
 
     await new Promise<void>((resolve) => {
       server.close(() => resolve());
@@ -402,9 +415,11 @@ export class HealthServerImpl implements HealthServer {
    * so a slow check is never executed more than once at a time.
    */
   private runCheck(name: string, config: CheckConfig): Promise<void> {
+    // Only a run of this very config is shared: a run of a check that was
+    // replaced meanwhile discards its result and must not stand in for it.
     const pending = this.inflight.get(name);
-    if (pending) {
-      return pending;
+    if (pending?.config === config) {
+      return pending.run;
     }
 
     const run = this.runner
@@ -425,10 +440,12 @@ export class HealthServerImpl implements HealthServer {
         });
       })
       .finally(() => {
-        this.inflight.delete(name);
+        if (this.inflight.get(name)?.run === run) {
+          this.inflight.delete(name);
+        }
       });
 
-    this.inflight.set(name, run);
+    this.inflight.set(name, { config, run });
     return run;
   }
 

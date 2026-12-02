@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `HEAD` requests to `/health`, `/ready`, `/live`, `/metrics` and `/status`
+  answered `404`, so monitors and load balancers probing with `HEAD` saw a
+  healthy service as down. `HEAD` is now answered like `GET` (same status and
+  headers, no body); this also applies to routes of `Router`/`createRouter()`
+  that have no explicit `HEAD` route.
+- Calling `server.close()` while `server.start()` (or `serve()`) was still
+  binding left the `start()` promise pending forever. It now rejects with a
+  `ServerError` ("Server was closed before it started listening"), and the
+  server can be started again later.
+- Re-registering a check under the same name while its previous run was still
+  in flight made the next status wait on the old run, whose result is
+  discarded, so the new check was missing from `/health` (a failing critical
+  check could report `healthy`) and did not run until its next interval. The
+  new check now runs right away.
+- A check `timeout` above 2147483647 ms (about 24.8 days), including
+  `Infinity`, overflowed the timer and failed every check after 1 ms. Such
+  timeouts are now capped at the timer limit.
+
 ## [1.2.0] - 2026-12-02
 
 ### Changed
