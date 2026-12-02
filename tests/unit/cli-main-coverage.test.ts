@@ -47,7 +47,7 @@ describe('CLI Main Function Coverage', () => {
 
     await main();
 
-    expect(consoleLogSpy).toHaveBeenCalledWith('@oxog/health v1.1.1');
+    expect(consoleLogSpy).toHaveBeenCalledWith('@oxog/health v1.2.0');
   });
 
   it('should display version when -V is passed', async () => {
@@ -55,7 +55,7 @@ describe('CLI Main Function Coverage', () => {
 
     await main();
 
-    expect(consoleLogSpy).toHaveBeenCalledWith('@oxog/health v1.1.1');
+    expect(consoleLogSpy).toHaveBeenCalledWith('@oxog/health v1.2.0');
   });
 
   it('should display help when check command has no URL', async () => {
@@ -141,7 +141,7 @@ describe('CLI displayHelp and displayVersion', () => {
   it('should display version string', () => {
     displayVersion();
 
-    expect(consoleLogSpy).toHaveBeenCalledWith('@oxog/health v1.1.1');
+    expect(consoleLogSpy).toHaveBeenCalledWith('@oxog/health v1.2.0');
   });
 });
 
