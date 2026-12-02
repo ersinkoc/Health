@@ -130,11 +130,15 @@ describe('CLI Plugin Coverage', () => {
     it('should handle multiple options', () => {
       const args = parseArgs([
         'serve',
-        '--port', '3000',
-        '--host', 'localhost',
-        '--interval', '15s',
-        '--timeout', '3000',
-        '--quiet'
+        '--port',
+        '3000',
+        '--host',
+        'localhost',
+        '--interval',
+        '15s',
+        '--timeout',
+        '3000',
+        '--quiet',
       ]);
       expect(args.command).toBe('serve');
       expect(args.port).toBe(3000);

@@ -270,10 +270,12 @@ export function redirect(res: ServerResponse, location: string, statusCode: numb
 export function error(res: ServerResponse, statusCode: number, message: string): void {
   res.statusCode = statusCode;
   res.setHeader('Content-Type', 'application/json');
-  res.end(JSON.stringify({
-    error: message,
-    status: statusCode,
-  }));
+  res.end(
+    JSON.stringify({
+      error: message,
+      status: statusCode,
+    })
+  );
 }
 
 /**
@@ -332,7 +334,10 @@ export function forbidden(res: ServerResponse, message: string = 'Forbidden'): v
  * serviceUnavailable(res, 'Service temporarily unavailable');
  * ```
  */
-export function serviceUnavailable(res: ServerResponse, message: string = 'Service Unavailable'): void {
+export function serviceUnavailable(
+  res: ServerResponse,
+  message: string = 'Service Unavailable'
+): void {
   error(res, 503, message);
 }
 
@@ -407,7 +412,7 @@ export function parseUrl(url: string): {
   return {
     protocol: parsed.protocol,
     hostname: parsed.hostname,
-    port: parsed.port ? parseInt(parsed.port, 10) : (parsed.protocol === 'https:' ? 443 : 80),
+    port: parsed.port ? parseInt(parsed.port, 10) : parsed.protocol === 'https:' ? 443 : 80,
     pathname: parsed.pathname,
     search: parsed.search,
     hash: parsed.hash,

@@ -7,7 +7,10 @@ import { createHealthKernel } from '../../src/kernel.js';
 import { httpPlugin } from '../../src/plugins/core/http.js';
 import { runnerPlugin } from '../../src/plugins/core/runner.js';
 import { aggregatorPlugin } from '../../src/plugins/core/aggregator.js';
-import { thresholdsPluginWithOptions, isValidThreshold } from '../../src/plugins/optional/thresholds.js';
+import {
+  thresholdsPluginWithOptions,
+  isValidThreshold,
+} from '../../src/plugins/optional/thresholds.js';
 
 describe('ThresholdsPluginWithOptions Coverage', () => {
   it('should use thresholdsPluginWithOptions with set method', async () => {

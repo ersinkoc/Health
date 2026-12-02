@@ -42,7 +42,13 @@ try {
   const metrics = await (await fetch(`${base}/metrics`)).text();
   assert.match(metrics, /health_check_status\{name="database"\} 1/);
 
-  server.register('db2', { handler: () => { throw new Error('postgres://u:pw@h/db down'); }, critical: true, retries: 0 });
+  server.register('db2', {
+    handler: () => {
+      throw new Error('postgres://u:pw@h/db down');
+    },
+    critical: true,
+    retries: 0,
+  });
   const down = await fetch(`${base}/health`);
   assert.equal(down.status, 503);
   const text = await down.text();
@@ -57,7 +63,9 @@ try {
 }
 
 // One-shot check reports failures.
-const result = await health.check({ checks: { ok: () => true, bad: () => Promise.reject(new Error('x')) } });
+const result = await health.check({
+  checks: { ok: () => true, bad: () => Promise.reject(new Error('x')) },
+});
 assert.equal(result.checks.bad.status, 'unhealthy');
 assert.equal(createAggregator().predictStatus(90), 'healthy');
 console.log('ESM smoke ok');

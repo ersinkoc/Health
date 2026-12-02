@@ -156,7 +156,7 @@ describe('Kernel Runner Integration', () => {
     const context = kernel.getContext() as any;
     context.checks.set('slow', {
       check: async () => {
-        await new Promise(resolve => setTimeout(resolve, 50));
+        await new Promise((resolve) => setTimeout(resolve, 50));
         return { status: 'healthy' as const, latency: 50 };
       },
       timeout: '100ms',

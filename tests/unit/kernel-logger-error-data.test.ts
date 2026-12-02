@@ -15,10 +15,10 @@ describe('Kernel Logger Error with Data', () => {
     // Call with data parameter - covers line 43 branch
     context.logger.error('Test error message', { errorCode: 500, details: 'test' });
 
-    expect(errorSpy).toHaveBeenCalledWith(
-      '[ERROR] Test error message',
-      { errorCode: 500, details: 'test' }
-    );
+    expect(errorSpy).toHaveBeenCalledWith('[ERROR] Test error message', {
+      errorCode: 500,
+      details: 'test',
+    });
 
     errorSpy.mockRestore();
     void kernel.destroy();

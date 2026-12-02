@@ -65,7 +65,7 @@ describe('Kernel Coverage - State Methods', () => {
 
     await kernel.destroy();
 
-    expect(kernel.isInitialized()).toBe(true);  // Still true after destroy
+    expect(kernel.isInitialized()).toBe(true); // Still true after destroy
     expect(kernel.isDestroyed()).toBe(true);
   });
 });

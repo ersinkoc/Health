@@ -198,7 +198,9 @@ describe('cli.ts - serveCommand', () => {
     // SIGTERM closes the server and resolves the command
     handlers.get('SIGTERM')?.();
     await servePromise;
-    expect(consoleSpy.mock.calls[0]?.[0]).toMatch(/^Health server listening on http:\/\/127\.0\.0\.1:\d+$/);
+    expect(consoleSpy.mock.calls[0]?.[0]).toMatch(
+      /^Health server listening on http:\/\/127\.0\.0\.1:\d+$/
+    );
 
     consoleSpy.mockRestore();
     errorSpy.mockRestore();

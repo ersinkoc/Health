@@ -39,7 +39,7 @@ describe('Server Coverage - Metrics Formatting', () => {
     });
 
     const response = await fetch(`http://127.0.0.1:${server.port}/health`);
-    const json = await response.json() as {
+    const json = (await response.json()) as {
       uptime: number;
       score: number;
       status: string;

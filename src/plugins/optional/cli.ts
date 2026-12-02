@@ -5,7 +5,14 @@
  * @packageDocumentation
  */
 
-import type { Plugin, HealthContext, CliArgs, HealthStatus, CheckConfig, CheckHandler } from '../../types.js';
+import type {
+  Plugin,
+  HealthContext,
+  CliArgs,
+  HealthStatus,
+  CheckConfig,
+  CheckHandler,
+} from '../../types.js';
 import { serve } from '../../core/server.js';
 import { VERSION } from '../../version.js';
 
@@ -190,7 +197,7 @@ export async function checkCommand(
       headers: { Accept: 'application/json' },
       signal: AbortSignal.timeout(timeoutMs),
     });
-    const data = await response.json() as HealthStatus;
+    const data = (await response.json()) as HealthStatus;
     if (!data || typeof data !== 'object' || typeof data.status !== 'string') {
       throw new Error(`Unexpected response from ${url} (HTTP ${response.status})`);
     }
@@ -208,7 +215,9 @@ export async function checkCommand(
         console.log('Checks:');
         for (const [name, check] of Object.entries(data.checks ?? {})) {
           const icon = check.status === 'healthy' ? '✓' : check.status === 'degraded' ? '!' : '✗';
-          console.log(`  ${icon} ${name}: ${check.status}${check.error ? ` (${check.error})` : ''}`);
+          console.log(
+            `  ${icon} ${name}: ${check.status}${check.error ? ` (${check.error})` : ''}`
+          );
         }
         break;
 

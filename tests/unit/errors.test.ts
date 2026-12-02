@@ -126,7 +126,9 @@ describe('InvalidIntervalError', () => {
   it('should create invalid interval error', () => {
     const error = new InvalidIntervalError('10x');
 
-    expect(error.message).toBe("Invalid interval format: '10x'. Valid formats: '10s', '5m', '1h', '1d' or number in ms");
+    expect(error.message).toBe(
+      "Invalid interval format: '10x'. Valid formats: '10s', '5m', '1h', '1d' or number in ms"
+    );
     expect(error.code).toBe('INVALID_INTERVAL');
     expect(error.interval).toBe('10x');
   });

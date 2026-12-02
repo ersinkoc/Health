@@ -322,7 +322,11 @@ export class HealthServerImpl implements HealthServer {
       const criticalFailed = unhealthy.filter((name) => this.checks.get(name)?.critical);
 
       if (status.status === 'unhealthy') {
-        json(res, { ready: false, failed: criticalFailed.length > 0 ? criticalFailed : unhealthy }, 503);
+        json(
+          res,
+          { ready: false, failed: criticalFailed.length > 0 ? criticalFailed : unhealthy },
+          503
+        );
       } else {
         json(res, { ready: true });
       }

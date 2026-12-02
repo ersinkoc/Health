@@ -5,7 +5,10 @@
 import health, { type CheckConfig, type CheckHandler, type CheckResult } from '@oxog/health';
 
 declare const redis: { ping(): Promise<string> };
-declare const db: { ping(): Promise<{ rows: unknown[] }>; query(sql: string): { rowCount: number } };
+declare const db: {
+  ping(): Promise<{ rows: unknown[] }>;
+  query(sql: string): { rowCount: number };
+};
 declare class Pool {
   totalCount: number;
 }

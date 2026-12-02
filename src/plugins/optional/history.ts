@@ -139,8 +139,10 @@ export const historyPlugin: Plugin<HealthContext> = {
         const older = entries.slice(0, mid);
         const recent = entries.slice(mid);
 
-        const recentSuccessRate = recent.filter((e) => e.result.status === 'healthy').length / recent.length;
-        const olderSuccessRate = older.filter((e) => e.result.status === 'healthy').length / older.length;
+        const recentSuccessRate =
+          recent.filter((e) => e.result.status === 'healthy').length / recent.length;
+        const olderSuccessRate =
+          older.filter((e) => e.result.status === 'healthy').length / older.length;
 
         let status: 'improving' | 'stable' | 'degrading';
         if (recentSuccessRate > olderSuccessRate + 0.1) {
@@ -180,7 +182,10 @@ export const historyPlugin: Plugin<HealthContext> = {
       history.perCheck.set(eventData.name, checkHistory);
     });
 
-    kernel.emit('history:installed', { maxEntries: DEFAULT_MAX_ENTRIES, maxPerCheck: DEFAULT_MAX_PER_CHECK });
+    kernel.emit('history:installed', {
+      maxEntries: DEFAULT_MAX_ENTRIES,
+      maxPerCheck: DEFAULT_MAX_PER_CHECK,
+    });
   },
 
   onInit(context) {
@@ -252,8 +257,10 @@ export function historyPluginWithOptions(options: {
           const older = entries.slice(0, mid);
           const recent = entries.slice(mid);
 
-          const recentSuccessRate = recent.filter((e) => e.result.status === 'healthy').length / recent.length;
-          const olderSuccessRate = older.filter((e) => e.result.status === 'healthy').length / older.length;
+          const recentSuccessRate =
+            recent.filter((e) => e.result.status === 'healthy').length / recent.length;
+          const olderSuccessRate =
+            older.filter((e) => e.result.status === 'healthy').length / older.length;
 
           let status: 'improving' | 'stable' | 'degrading';
           if (recentSuccessRate > olderSuccessRate + 0.1) {

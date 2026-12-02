@@ -162,13 +162,7 @@ describe('CLI parseArgs edge cases', () => {
   });
 
   it('should handle multiple flags', () => {
-    const args = parseArgs([
-      'serve',
-      '--quiet',
-      '--check-db',
-      '--check-redis',
-      '-p', '8080',
-    ]);
+    const args = parseArgs(['serve', '--quiet', '--check-db', '--check-redis', '-p', '8080']);
 
     expect(args.command).toBe('serve');
     expect(args.quiet).toBe(true);

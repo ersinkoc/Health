@@ -160,10 +160,7 @@ export class Kernel<TContext = HealthContext> implements HealthKernel<TContext> 
    */
   use<U extends Plugin<TContext>>(plugin: U): this {
     if (this.destroyed) {
-      throw new HealthError(
-        'Cannot register plugin on destroyed kernel',
-        'PLUGIN_ERROR'
-      );
+      throw new HealthError('Cannot register plugin on destroyed kernel', 'PLUGIN_ERROR');
     }
 
     if (this.plugins.has(plugin.name)) {
@@ -212,10 +209,7 @@ export class Kernel<TContext = HealthContext> implements HealthKernel<TContext> 
     }
 
     if (this.destroyed) {
-      throw new HealthError(
-        'Cannot initialize destroyed kernel',
-        'PLUGIN_ERROR'
-      );
+      throw new HealthError('Cannot initialize destroyed kernel', 'PLUGIN_ERROR');
     }
 
     this.logger.info('Initializing kernel...');

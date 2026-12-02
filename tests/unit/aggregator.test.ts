@@ -13,8 +13,18 @@ describe('Aggregator', () => {
       const aggregator = createAggregator({ healthy: 80, degraded: 50 });
 
       const results = new Map<string, RunResult>();
-      results.set('check1', { name: 'check1', result: { status: 'healthy' }, duration: 5, attempts: 1 });
-      results.set('check2', { name: 'check2', result: { status: 'healthy' }, duration: 5, attempts: 1 });
+      results.set('check1', {
+        name: 'check1',
+        result: { status: 'healthy' },
+        duration: 5,
+        attempts: 1,
+      });
+      results.set('check2', {
+        name: 'check2',
+        result: { status: 'healthy' },
+        duration: 5,
+        attempts: 1,
+      });
 
       const status = aggregator.aggregate(results, 3600);
 
@@ -26,8 +36,18 @@ describe('Aggregator', () => {
       const aggregator = createAggregator({ healthy: 80, degraded: 50 });
 
       const results = new Map<string, RunResult>();
-      results.set('check1', { name: 'check1', result: { status: 'healthy' }, duration: 5, attempts: 1 });
-      results.set('check2', { name: 'check2', result: { status: 'unhealthy' }, duration: 5, attempts: 1 });
+      results.set('check1', {
+        name: 'check1',
+        result: { status: 'healthy' },
+        duration: 5,
+        attempts: 1,
+      });
+      results.set('check2', {
+        name: 'check2',
+        result: { status: 'unhealthy' },
+        duration: 5,
+        attempts: 1,
+      });
 
       const status = aggregator.aggregate(results, 3600);
 
@@ -39,8 +59,18 @@ describe('Aggregator', () => {
       const aggregator = createAggregator({ healthy: 80, degraded: 50 });
 
       const results = new Map<string, RunResult>();
-      results.set('check1', { name: 'check1', result: { status: 'healthy' }, duration: 5, attempts: 1 });
-      results.set('check2', { name: 'check2', result: { status: 'unhealthy', critical: true }, duration: 5, attempts: 1 });
+      results.set('check1', {
+        name: 'check1',
+        result: { status: 'healthy' },
+        duration: 5,
+        attempts: 1,
+      });
+      results.set('check2', {
+        name: 'check2',
+        result: { status: 'unhealthy', critical: true },
+        duration: 5,
+        attempts: 1,
+      });
 
       const status = aggregator.aggregate(results, 3600);
 

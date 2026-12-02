@@ -29,7 +29,7 @@ describe('Router Middleware End Response', () => {
 
     const res = {
       writeHead: vi.fn(),
-      end: vi.fn(function(this: { writableEnded: boolean }) {
+      end: vi.fn(function (this: { writableEnded: boolean }) {
         this.writableEnded = true;
       }),
       setHeader: vi.fn(),

@@ -64,8 +64,16 @@ describe('Kernel', () => {
   describe('listPlugins', () => {
     it('should list all registered plugins', () => {
       const kernel = createHealthKernel({ port: 9000 });
-      const plugin1: Plugin<HealthContext> = { name: 'plugin1', version: '1.0.0', install: vi.fn() };
-      const plugin2: Plugin<HealthContext> = { name: 'plugin2', version: '1.0.0', install: vi.fn() };
+      const plugin1: Plugin<HealthContext> = {
+        name: 'plugin1',
+        version: '1.0.0',
+        install: vi.fn(),
+      };
+      const plugin2: Plugin<HealthContext> = {
+        name: 'plugin2',
+        version: '1.0.0',
+        install: vi.fn(),
+      };
 
       kernel.use(plugin1);
       kernel.use(plugin2);
@@ -161,7 +169,11 @@ describe('Kernel', () => {
 
     it('should clear plugins', async () => {
       const kernel = createHealthKernel({ port: 9000 });
-      const plugin: Plugin<HealthContext> = { name: 'test-plugin', version: '1.0.0', install: vi.fn() };
+      const plugin: Plugin<HealthContext> = {
+        name: 'test-plugin',
+        version: '1.0.0',
+        install: vi.fn(),
+      };
 
       kernel.use(plugin);
       await kernel.destroy();

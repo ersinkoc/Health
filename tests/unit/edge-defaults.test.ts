@@ -46,7 +46,12 @@ describe('Router defaults', () => {
     const handler = vi.fn();
     router.get('health', handler);
     expect(router.getRoutes().map((r) => r.path)).toEqual(['/api/health']);
-    expect(router.handle({ method: 'GET', url: '/api/health', headers: {} } as unknown as IncomingMessage, mockRes())).toBe(true);
+    expect(
+      router.handle(
+        { method: 'GET', url: '/api/health', headers: {} } as unknown as IncomingMessage,
+        mockRes()
+      )
+    ).toBe(true);
     expect(handler).toHaveBeenCalledTimes(1);
   });
 
@@ -55,7 +60,12 @@ describe('Router defaults', () => {
     const handler = vi.fn();
     router.get('/', handler);
     expect(router.handle({ headers: {} } as unknown as IncomingMessage, mockRes())).toBe(true);
-    expect(router.handle({ method: 'GET', url: '?verbose=1', headers: {} } as unknown as IncomingMessage, mockRes())).toBe(true);
+    expect(
+      router.handle(
+        { method: 'GET', url: '?verbose=1', headers: {} } as unknown as IncomingMessage,
+        mockRes()
+      )
+    ).toBe(true);
     expect(handler).toHaveBeenCalledTimes(2);
   });
 
@@ -63,7 +73,12 @@ describe('Router defaults', () => {
     const router = createRouter();
     const handler = vi.fn();
     router.get('/files/:id/*', handler);
-    expect(router.handle({ method: 'GET', url: '/files/7/a/b', headers: {} } as unknown as IncomingMessage, mockRes())).toBe(true);
+    expect(
+      router.handle(
+        { method: 'GET', url: '/files/7/a/b', headers: {} } as unknown as IncomingMessage,
+        mockRes()
+      )
+    ).toBe(true);
     expect(handler).toHaveBeenCalledTimes(1);
   });
 

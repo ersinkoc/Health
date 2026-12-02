@@ -240,7 +240,10 @@ describe('HTTP endpoints', () => {
   });
 
   it('GET /health answers 503 when unhealthy, 200 when degraded or healthy', async () => {
-    const down = await start({ retries: 0, checks: { db: { handler: () => false, critical: true } } });
+    const down = await start({
+      retries: 0,
+      checks: { db: { handler: () => false, critical: true } },
+    });
     const reply = await get(down.port, '/health');
     expect(reply.status).toBe(503);
     expect(JSON.parse(reply.body).status).toBe('unhealthy');
@@ -333,7 +336,9 @@ describe('result sharing (thundering herd) and caching', () => {
     });
     await sleep(80);
     calls = 0;
-    const replies = await Promise.all(Array.from({ length: 20 }, () => get(server.port, '/health')));
+    const replies = await Promise.all(
+      Array.from({ length: 20 }, () => get(server.port, '/health'))
+    );
     expect(replies.every((r) => r.status === 200)).toBe(true);
     expect(calls).toBe(1);
   });
@@ -613,7 +618,9 @@ describe('metrics formatting', () => {
 describe('utilities', () => {
   it('redactSecrets hides URL passwords and key/value secrets', () => {
     expect(redactSecrets('postgres://app:hunter2@db:5432/x')).toBe('postgres://app:***@db:5432/x');
-    expect(redactSecrets('Server=x;Password=Pa55;Database=y')).toBe('Server=x;Password=***;Database=y');
+    expect(redactSecrets('Server=x;Password=Pa55;Database=y')).toBe(
+      'Server=x;Password=***;Database=y'
+    );
     expect(redactSecrets('redis://:pw@cache:6379')).toBe('redis://:***@cache:6379');
     expect(redactSecrets('http://host:8080/path')).toBe('http://host:8080/path');
   });
@@ -706,10 +713,19 @@ describe('version and CLI', () => {
     const argv = process.argv;
     const previous = process.exitCode;
     try {
-      process.argv = ['node', 'health', 'check', `http://127.0.0.1:${server.port}/health`, '--quiet', '--check-db'];
+      process.argv = [
+        'node',
+        'health',
+        'check',
+        `http://127.0.0.1:${server.port}/health`,
+        '--quiet',
+        '--check-db',
+      ];
       await main();
       expect(logSpy.mock.calls).toEqual([['healthy']]);
-      expect(errorSpy).toHaveBeenCalledWith('Warning: --check-db is not supported and was ignored.');
+      expect(errorSpy).toHaveBeenCalledWith(
+        'Warning: --check-db is not supported and was ignored.'
+      );
       expect(process.exitCode).toBe(0);
     } finally {
       process.argv = argv;

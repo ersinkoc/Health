@@ -22,7 +22,11 @@ export {
   displayVersion,
   main,
 } from './optional/cli.js';
-export { thresholdsPlugin, thresholdsPluginWithOptions, isValidThreshold } from './optional/thresholds.js';
+export {
+  thresholdsPlugin,
+  thresholdsPluginWithOptions,
+  isValidThreshold,
+} from './optional/thresholds.js';
 export { historyPlugin, historyPluginWithOptions } from './optional/history.js';
 
 // Types

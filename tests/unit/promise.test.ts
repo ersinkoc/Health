@@ -29,12 +29,16 @@ describe('promise.ts - Timeout', () => {
     });
 
     it('should reject if promise times out', async () => {
-      await expect(timeout(new Promise(() => {}), 50)).rejects.toThrow('Promise timed out after 50ms');
+      await expect(timeout(new Promise(() => {}), 50)).rejects.toThrow(
+        'Promise timed out after 50ms'
+      );
     });
 
     it('should reject with custom error', async () => {
       const customError = new Error('Custom timeout');
-      await expect(timeout(new Promise(() => {}), 50, customError)).rejects.toThrow('Custom timeout');
+      await expect(timeout(new Promise(() => {}), 50, customError)).rejects.toThrow(
+        'Custom timeout'
+      );
     });
   });
 
@@ -46,10 +50,13 @@ describe('promise.ts - Timeout', () => {
     });
 
     it('should throw on timeout', async () => {
-      const slowFn = withTimeout(async () => {
-        await sleep(100);
-        return 'done';
-      }, { timeout: 50 });
+      const slowFn = withTimeout(
+        async () => {
+          await sleep(100);
+          return 'done';
+        },
+        { timeout: 50 }
+      );
       await expect(slowFn()).rejects.toThrow();
     });
   });
@@ -155,7 +162,9 @@ describe('promise.ts - Retry', () => {
       const fn = async () => {
         throw new Error('always fails');
       };
-      await expect(retryWithDelay(fn, { maxAttempts: 3, delay: 10 })).rejects.toThrow('always fails');
+      await expect(retryWithDelay(fn, { maxAttempts: 3, delay: 10 })).rejects.toThrow(
+        'always fails'
+      );
     });
   });
 });
@@ -232,14 +241,10 @@ describe('promise.ts - Collection Operations', () => {
     it('should map with concurrency limit', async () => {
       const items = [1, 2, 3, 4, 5];
       const start = Date.now();
-      const results = await mapLimit(
-        items,
-        2,
-        async (item) => {
-          await sleep(50);
-          return item * 2;
-        }
-      );
+      const results = await mapLimit(items, 2, async (item) => {
+        await sleep(50);
+        return item * 2;
+      });
       const elapsed = Date.now() - start;
       expect(results).toEqual([2, 4, 6, 8, 10]);
       // With concurrency 2, should take ~150ms (3 batches * 50ms)
@@ -291,20 +296,12 @@ describe('promise.ts - Collection Operations', () => {
 
   describe('reduceAsync', () => {
     it('should reduce with async reducer', async () => {
-      const result = await reduceAsync(
-        [1, 2, 3, 4],
-        async (acc, item) => acc + item,
-        0
-      );
+      const result = await reduceAsync([1, 2, 3, 4], async (acc, item) => acc + item, 0);
       expect(result).toBe(10);
     });
 
     it('should handle initial value', async () => {
-      const result = await reduceAsync(
-        ['a', 'b', 'c'],
-        async (acc, item) => acc + item,
-        'start-'
-      );
+      const result = await reduceAsync(['a', 'b', 'c'], async (acc, item) => acc + item, 'start-');
       expect(result).toBe('start-abc');
     });
   });
@@ -337,7 +334,10 @@ describe('promise.ts - Utilities', () => {
 
   describe('promisify', () => {
     it('should convert callback-based function', async () => {
-      const mockCallbackFn = (arg: string, callback: (err: Error | null, result: string) => void) => {
+      const mockCallbackFn = (
+        arg: string,
+        callback: (err: Error | null, result: string) => void
+      ) => {
         callback(null, `processed ${arg}`);
       };
 

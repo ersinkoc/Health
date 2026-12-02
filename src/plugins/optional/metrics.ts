@@ -91,7 +91,9 @@ export function formatPrometheusMetrics(
   const lines: string[] = [];
 
   // Health check status
-  lines.push('# HELP health_check_status Current health check status (1=healthy, 0.5=degraded, 0=unhealthy)');
+  lines.push(
+    '# HELP health_check_status Current health check status (1=healthy, 0.5=degraded, 0=unhealthy)'
+  );
   lines.push('# TYPE health_check_status gauge');
   for (const [name, check] of Object.entries(status.checks)) {
     const value = check.status === 'healthy' ? 1 : check.status === 'degraded' ? 0.5 : 0;
@@ -108,7 +110,10 @@ export function formatPrometheusMetrics(
   // Total executions (only when the caller tracks them)
   if (totals) {
     // `instanceof Map` narrows a ReadonlyMap to Map<any, any>; keep its element types
-    const entries = totals instanceof Map ? Array.from((totals as ReadonlyMap<string, number>).entries()) : Object.entries(totals);
+    const entries =
+      totals instanceof Map
+        ? Array.from((totals as ReadonlyMap<string, number>).entries())
+        : Object.entries(totals);
     lines.push('# HELP health_check_total Total health check executions');
     lines.push('# TYPE health_check_total counter');
     for (const [name, total] of entries) {

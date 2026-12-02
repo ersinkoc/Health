@@ -338,7 +338,11 @@ describe('Server Complete Coverage', () => {
 
     it('should include error message in failed checks', async () => {
       server = createServer({ port: 0 });
-      server.register('test', async () => ({ status: 'unhealthy', latency: 0, error: 'Connection refused' }));
+      server.register('test', async () => ({
+        status: 'unhealthy',
+        latency: 0,
+        error: 'Connection refused',
+      }));
       await server.start();
       const status = await server.status();
       expect(status.checks.test.error).toBe('Connection refused');
@@ -450,9 +454,7 @@ describe('Aggregator Plugin Complete Coverage', () => {
 
     const context = kernel.getContext() as any;
 
-    const results = new Map([
-      ['only', { status: 'healthy' as const, latency: 5, weight: 100 }],
-    ]);
+    const results = new Map([['only', { status: 'healthy' as const, latency: 5, weight: 100 }]]);
 
     const status = context.aggregator.aggregate(results, 100);
     expect(status.score).toBe(100);
@@ -700,8 +702,16 @@ describe('Metrics Plugin Complete Coverage', () => {
       timestamp: new Date().toISOString(),
       checks: {
         healthy: { status: 'healthy' as const, latency: 5, lastCheck: new Date().toISOString() },
-        degraded: { status: 'degraded' as const, latency: 150, lastCheck: new Date().toISOString() },
-        unhealthy: { status: 'unhealthy' as const, latency: 0, lastCheck: new Date().toISOString() },
+        degraded: {
+          status: 'degraded' as const,
+          latency: 150,
+          lastCheck: new Date().toISOString(),
+        },
+        unhealthy: {
+          status: 'unhealthy' as const,
+          latency: 0,
+          lastCheck: new Date().toISOString(),
+        },
       },
     };
 

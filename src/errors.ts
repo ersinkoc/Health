@@ -77,11 +77,7 @@ export class HealthError extends Error {
   /** Additional error details */
   public readonly details?: unknown;
 
-  constructor(
-    message: string,
-    code: ErrorCode,
-    details?: unknown
-  ) {
+  constructor(message: string, code: ErrorCode, details?: unknown) {
     super(message);
     this.name = 'HealthError';
     this.code = code;
@@ -124,11 +120,10 @@ export class CheckTimeoutError extends HealthError {
   public readonly timeout: number;
 
   constructor(checkName: string, timeout: number) {
-    super(
-      `Check '${checkName}' timed out after ${timeout}ms`,
-      ERROR_CODES.CHECK_TIMEOUT,
-      { checkName, timeout }
-    );
+    super(`Check '${checkName}' timed out after ${timeout}ms`, ERROR_CODES.CHECK_TIMEOUT, {
+      checkName,
+      timeout,
+    });
     this.name = 'CheckTimeoutError';
     this.checkName = checkName;
     this.timeout = timeout;
@@ -151,11 +146,10 @@ export class CheckFailedError extends HealthError {
   public override readonly cause: Error;
 
   constructor(checkName: string, cause: Error) {
-    super(
-      `Check '${checkName}' failed: ${cause.message}`,
-      ERROR_CODES.CHECK_FAILED,
-      { checkName, cause: cause.message }
-    );
+    super(`Check '${checkName}' failed: ${cause.message}`, ERROR_CODES.CHECK_FAILED, {
+      checkName,
+      cause: cause.message,
+    });
     this.name = 'CheckFailedError';
     this.checkName = checkName;
     this.cause = cause;
@@ -210,11 +204,10 @@ export class PluginError extends HealthError {
   public override readonly cause: Error;
 
   constructor(pluginName: string, cause: Error) {
-    super(
-      `Plugin '${pluginName}' error: ${cause.message}`,
-      ERROR_CODES.PLUGIN_ERROR,
-      { pluginName, cause: cause.message }
-    );
+    super(`Plugin '${pluginName}' error: ${cause.message}`, ERROR_CODES.PLUGIN_ERROR, {
+      pluginName,
+      cause: cause.message,
+    });
     this.name = 'PluginError';
     this.pluginName = pluginName;
     this.cause = cause;
@@ -264,11 +257,7 @@ export class RouteNotFoundError extends HealthError {
   public readonly path: string;
 
   constructor(method: string, path: string) {
-    super(
-      `Route not found: ${method} ${path}`,
-      ERROR_CODES.ROUTE_NOT_FOUND,
-      { method, path }
-    );
+    super(`Route not found: ${method} ${path}`, ERROR_CODES.ROUTE_NOT_FOUND, { method, path });
     this.name = 'RouteNotFoundError';
     this.method = method;
     this.path = path;
@@ -315,11 +304,10 @@ export class InvalidArgumentError extends HealthError {
   public readonly validation: string;
 
   constructor(argument: string, validation: string) {
-    super(
-      `Invalid argument '${argument}': ${validation}`,
-      ERROR_CODES.INVALID_ARGUMENT,
-      { argument, validation }
-    );
+    super(`Invalid argument '${argument}': ${validation}`, ERROR_CODES.INVALID_ARGUMENT, {
+      argument,
+      validation,
+    });
     this.name = 'InvalidArgumentError';
     this.argument = argument;
     this.validation = validation;
@@ -340,11 +328,9 @@ export class PluginAlreadyRegisteredError extends HealthError {
   public readonly pluginName: string;
 
   constructor(pluginName: string) {
-    super(
-      `Plugin '${pluginName}' is already registered`,
-      ERROR_CODES.PLUGIN_ALREADY_REGISTERED,
-      { pluginName }
-    );
+    super(`Plugin '${pluginName}' is already registered`, ERROR_CODES.PLUGIN_ALREADY_REGISTERED, {
+      pluginName,
+    });
     this.name = 'PluginAlreadyRegisteredError';
     this.pluginName = pluginName;
     Error.captureStackTrace(this, PluginAlreadyRegisteredError);
@@ -382,10 +368,7 @@ export class ConnectionRefusedError extends NetworkError {
   public readonly port: number;
 
   constructor(host: string, port: number) {
-    super(
-      `Connection refused to ${host}:${port}`,
-      { host, port }
-    );
+    super(`Connection refused to ${host}:${port}`, { host, port });
     this.name = 'ConnectionRefusedError';
     this.host = host;
     this.port = port;

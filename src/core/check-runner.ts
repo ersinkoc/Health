@@ -135,13 +135,7 @@ export class CheckRunner {
     const counter = { attempts: 0 };
     const start = Date.now();
     try {
-      const result = await this.executeWithRetry(
-        name,
-        config.handler,
-        timeoutMs,
-        retries,
-        counter
-      );
+      const result = await this.executeWithRetry(name, config.handler, timeoutMs, retries, counter);
       return { name, result, duration: Date.now() - start, attempts: counter.attempts };
     } catch (error) {
       const duration = Date.now() - start;
@@ -297,9 +291,7 @@ export class CheckRunner {
   /**
    * Execute a handler and return the result.
    */
-  private async executeHandler(
-    handler: CheckConfig['handler']
-  ): Promise<unknown> {
+  private async executeHandler(handler: CheckConfig['handler']): Promise<unknown> {
     return await handler();
   }
 

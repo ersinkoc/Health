@@ -28,8 +28,16 @@ describe('Server Metrics Full Coverage', () => {
     it('should return status with healthy, degraded, and unhealthy checks', async () => {
       server = createServer({ port: 0 });
       server.register('healthy-check', async () => ({ status: 'healthy' as const, latency: 5 }));
-      server.register('degraded-check', async () => ({ status: 'degraded' as const, latency: 100, error: 'slow' }));
-      server.register('unhealthy-check', async () => ({ status: 'unhealthy' as const, latency: 0, error: 'down' }));
+      server.register('degraded-check', async () => ({
+        status: 'degraded' as const,
+        latency: 100,
+        error: 'slow',
+      }));
+      server.register('unhealthy-check', async () => ({
+        status: 'unhealthy' as const,
+        latency: 0,
+        error: 'down',
+      }));
 
       await server.start();
       const status = await server.status();
@@ -193,8 +201,14 @@ describe('Runner Full Coverage', () => {
 
     const context = kernel.getContext() as any;
     // Set checks with different intervals
-    context.checks.set('fast-check', { check: async () => ({ status: 'healthy' as const }), interval: '5s' });
-    context.checks.set('slow-check', { check: async () => ({ status: 'healthy' as const }), interval: '10s' });
+    context.checks.set('fast-check', {
+      check: async () => ({ status: 'healthy' as const }),
+      interval: '5s',
+    });
+    context.checks.set('slow-check', {
+      check: async () => ({ status: 'healthy' as const }),
+      interval: '10s',
+    });
 
     await kernel.init();
     await kernel.destroy();
@@ -267,7 +281,7 @@ describe('Runner Full Coverage', () => {
     const context = kernel.getContext() as any;
     context.checks.set('slow', {
       check: async () => {
-        await new Promise(resolve => setTimeout(resolve, 100));
+        await new Promise((resolve) => setTimeout(resolve, 100));
         return { status: 'healthy' as const };
       },
       timeout: '200ms',
@@ -526,8 +540,16 @@ describe('Metrics Full Coverage', () => {
       timestamp: new Date().toISOString(),
       checks: {
         healthy: { status: 'healthy' as const, latency: 5, lastCheck: new Date().toISOString() },
-        degraded: { status: 'degraded' as const, latency: 150, lastCheck: new Date().toISOString() },
-        unhealthy: { status: 'unhealthy' as const, latency: 0, lastCheck: new Date().toISOString() },
+        degraded: {
+          status: 'degraded' as const,
+          latency: 150,
+          lastCheck: new Date().toISOString(),
+        },
+        unhealthy: {
+          status: 'unhealthy' as const,
+          latency: 0,
+          lastCheck: new Date().toISOString(),
+        },
       },
     };
 
@@ -612,7 +634,11 @@ describe('Errors Full Coverage', () => {
   it('should create error from static method', async () => {
     const { HealthError, ERROR_CODES } = await import('../../src/errors.js');
 
-    const json = { message: 'Test error', code: ERROR_CODES.CHECK_TIMEOUT, details: { check: 'db' } };
+    const json = {
+      message: 'Test error',
+      code: ERROR_CODES.CHECK_TIMEOUT,
+      details: { check: 'db' },
+    };
     const error = HealthError.fromJSON(json);
     expect(error.message).toBe('Test error');
     expect(error.code).toBe('CHECK_TIMEOUT');

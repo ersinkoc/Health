@@ -5,10 +5,16 @@ import { describe, it, expect, vi } from 'vitest';
 import { createHealthKernel } from '../../src/kernel.js';
 import { httpPlugin, httpPluginWithOptions } from '../../src/plugins/core/http.js';
 import { runnerPlugin, runnerPluginWithOptions } from '../../src/plugins/core/runner.js';
-import { aggregatorPlugin, aggregatorPluginWithOptions } from '../../src/plugins/core/aggregator.js';
+import {
+  aggregatorPlugin,
+  aggregatorPluginWithOptions,
+} from '../../src/plugins/core/aggregator.js';
 import { historyPlugin, historyPluginWithOptions } from '../../src/plugins/optional/history.js';
 import { metricsPlugin, metricsPluginWithOptions } from '../../src/plugins/optional/metrics.js';
-import { thresholdsPlugin, thresholdsPluginWithOptions } from '../../src/plugins/optional/thresholds.js';
+import {
+  thresholdsPlugin,
+  thresholdsPluginWithOptions,
+} from '../../src/plugins/optional/thresholds.js';
 import { sleep } from '../../src/utils/promise.js';
 
 describe('Plugin Coverage - Runner Plugin', () => {

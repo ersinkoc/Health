@@ -37,12 +37,14 @@ describe('CLI Check Command Output Formats', () => {
   it('should output JSON format for healthy status', async () => {
     server = http.createServer((req, res) => {
       res.setHeader('Content-Type', 'application/json');
-      res.end(JSON.stringify({
-        status: 'healthy',
-        score: 100,
-        uptime: 3600,
-        checks: { db: { status: 'healthy' } },
-      }));
+      res.end(
+        JSON.stringify({
+          status: 'healthy',
+          score: 100,
+          uptime: 3600,
+          checks: { db: { status: 'healthy' } },
+        })
+      );
     });
 
     await new Promise<void>((resolve) => {
@@ -64,12 +66,14 @@ describe('CLI Check Command Output Formats', () => {
   it('should output table format for healthy status', async () => {
     server = http.createServer((req, res) => {
       res.setHeader('Content-Type', 'application/json');
-      res.end(JSON.stringify({
-        status: 'healthy',
-        score: 100,
-        uptime: 3600,
-        checks: { db: { status: 'healthy' } },
-      }));
+      res.end(
+        JSON.stringify({
+          status: 'healthy',
+          score: 100,
+          uptime: 3600,
+          checks: { db: { status: 'healthy' } },
+        })
+      );
     });
 
     await new Promise<void>((resolve) => {
@@ -91,12 +95,14 @@ describe('CLI Check Command Output Formats', () => {
   it('should output minimal format for healthy status', async () => {
     server = http.createServer((req, res) => {
       res.setHeader('Content-Type', 'application/json');
-      res.end(JSON.stringify({
-        status: 'healthy',
-        score: 100,
-        uptime: 3600,
-        checks: {},
-      }));
+      res.end(
+        JSON.stringify({
+          status: 'healthy',
+          score: 100,
+          uptime: 3600,
+          checks: {},
+        })
+      );
     });
 
     await new Promise<void>((resolve) => {
@@ -160,16 +166,18 @@ describe('CLI Check Command Output Formats', () => {
   it('should show check icons in table format', async () => {
     server = http.createServer((req, res) => {
       res.setHeader('Content-Type', 'application/json');
-      res.end(JSON.stringify({
-        status: 'degraded',
-        score: 66,
-        uptime: 7200,
-        checks: {
-          database: { status: 'healthy' },
-          cache: { status: 'degraded' },
-          api: { status: 'unhealthy', error: 'Connection refused' },
-        },
-      }));
+      res.end(
+        JSON.stringify({
+          status: 'degraded',
+          score: 66,
+          uptime: 7200,
+          checks: {
+            database: { status: 'healthy' },
+            cache: { status: 'degraded' },
+            api: { status: 'unhealthy', error: 'Connection refused' },
+          },
+        })
+      );
     });
 
     await new Promise<void>((resolve) => {

@@ -13,10 +13,7 @@ import {
   cliPlugin,
   cliPluginWithOptions,
 } from '../../src/plugins/optional/cli.js';
-import {
-  formatPrometheusMetrics,
-  formatJsonMetrics,
-} from '../../src/plugins/optional/metrics.js';
+import { formatPrometheusMetrics, formatJsonMetrics } from '../../src/plugins/optional/metrics.js';
 import { isValidThreshold } from '../../src/plugins/optional/thresholds.js';
 
 describe('CLI parseArgs', () => {
@@ -153,10 +150,14 @@ describe('CLI parseArgs', () => {
   it('should parse complex command line', () => {
     const args = parseArgs([
       'serve',
-      '-p', '8080',
-      '-h', '127.0.0.1',
-      '-i', '30s',
-      '-t', '5000',
+      '-p',
+      '8080',
+      '-h',
+      '127.0.0.1',
+      '-i',
+      '30s',
+      '-t',
+      '5000',
       '--check-db',
       '--check-redis',
     ]);
@@ -284,7 +285,12 @@ describe('Metrics formatPrometheusMetrics', () => {
       uptime: 500,
       timestamp: '2024-01-01T00:00:00.000Z',
       checks: {
-        api: { status: 'unhealthy' as const, latency: 0, lastCheck: '2024-01-01T00:00:00.000Z', error: 'Connection failed' },
+        api: {
+          status: 'unhealthy' as const,
+          latency: 0,
+          lastCheck: '2024-01-01T00:00:00.000Z',
+          error: 'Connection failed',
+        },
       },
     };
 
@@ -343,7 +349,12 @@ describe('Metrics formatJsonMetrics', () => {
       uptime: 100,
       timestamp: '2024-01-01T00:00:00.000Z',
       checks: {
-        api: { status: 'unhealthy' as const, latency: 0, lastCheck: '2024-01-01T00:00:00.000Z', error: 'Connection failed' },
+        api: {
+          status: 'unhealthy' as const,
+          latency: 0,
+          lastCheck: '2024-01-01T00:00:00.000Z',
+          error: 'Connection failed',
+        },
       },
     };
 

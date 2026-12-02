@@ -315,9 +315,7 @@ export function createTimer(): { start: number; elapsed: () => number; reset: ()
  * console.log(`Operation took ${time}ms`);
  * ```
  */
-export async function measureTime<T>(
-  fn: () => Promise<T>
-): Promise<{ result: T; time: number }> {
+export async function measureTime<T>(fn: () => Promise<T>): Promise<{ result: T; time: number }> {
   const start = Date.now();
   const result = await fn();
   const time = Date.now() - start;
@@ -335,9 +333,7 @@ export async function measureTime<T>(
  * console.log(`Operation took ${time}ms`);
  * ```
  */
-export function measureTimeSync<T>(
-  fn: () => T
-): { result: T; time: number } {
+export function measureTimeSync<T>(fn: () => T): { result: T; time: number } {
   const start = Date.now();
   const result = fn();
   const time = Date.now() - start;

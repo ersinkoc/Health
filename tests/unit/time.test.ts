@@ -20,7 +20,7 @@ import {
 } from '../../src/utils/time.js';
 
 // Helper function for async delays
-const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 describe('time.ts - Duration Formatting', () => {
   describe('formatDuration', () => {

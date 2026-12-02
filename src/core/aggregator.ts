@@ -5,12 +5,7 @@
  * @packageDocumentation
  */
 
-import type {
-  CheckResult,
-  CheckStatus,
-  HealthStatus,
-  ThresholdConfig,
-} from '../types.js';
+import type { CheckResult, CheckStatus, HealthStatus, ThresholdConfig } from '../types.js';
 import type { RunResult } from './check-runner.js';
 import { setOwn } from '../utils/object.js';
 
@@ -67,10 +62,7 @@ export class Aggregator {
    * const status = aggregator.aggregate(results, 3600);
    * ```
    */
-  aggregate(
-    results: Map<string, RunResult>,
-    uptime: number
-  ): HealthStatus {
+  aggregate(results: Map<string, RunResult>, uptime: number): HealthStatus {
     if (results.size === 0) {
       return this.createEmptyStatus(uptime);
     }
@@ -99,9 +91,7 @@ export class Aggregator {
     }
 
     // Calculate overall score
-    const overallScore = totalWeight > 0
-      ? Math.round((weightedScore / totalWeight) * 100)
-      : 100;
+    const overallScore = totalWeight > 0 ? Math.round((weightedScore / totalWeight) * 100) : 100;
 
     // Determine overall status
     const status = this.determineStatus(overallScore, hasCriticalFailure);
@@ -122,10 +112,7 @@ export class Aggregator {
    * @param uptime - Server uptime in seconds
    * @returns Aggregated health status
    */
-  aggregateSimple(
-    results: Map<string, CheckResult>,
-    uptime: number
-  ): HealthStatus {
+  aggregateSimple(results: Map<string, CheckResult>, uptime: number): HealthStatus {
     if (results.size === 0) {
       return this.createEmptyStatus(uptime);
     }
@@ -149,9 +136,7 @@ export class Aggregator {
       setOwn(checkStatuses, name, this.createSimpleCheckStatus(result));
     }
 
-    const overallScore = totalWeight > 0
-      ? Math.round((weightedScore / totalWeight) * 100)
-      : 100;
+    const overallScore = totalWeight > 0 ? Math.round((weightedScore / totalWeight) * 100) : 100;
 
     const status = this.determineStatus(overallScore, hasCriticalFailure);
 
@@ -214,10 +199,7 @@ export class Aggregator {
   /**
    * Create a check status from a run result.
    */
-  private createCheckStatus(
-    result: CheckResult,
-    duration: number
-  ): CheckStatus {
+  private createCheckStatus(result: CheckResult, duration: number): CheckStatus {
     return {
       status: result.status,
       latency: result.latency ?? duration,

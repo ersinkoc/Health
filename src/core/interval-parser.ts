@@ -16,7 +16,7 @@ import { InvalidIntervalError } from '../errors.js';
  * Regular expression patterns for parsing interval strings.
  */
 const PATTERNS = [
-  { regex: /^(\d+)$/, multiplier: 1 },  // Plain number (interpreted as ms)
+  { regex: /^(\d+)$/, multiplier: 1 }, // Plain number (interpreted as ms)
   { regex: /^(\d+)ms$/, multiplier: 1 },
   { regex: /^(\d+)s$/, multiplier: 1000 },
   { regex: /^(\d+)m$/, multiplier: 60 * 1000 },
@@ -101,10 +101,16 @@ export class IntervalParser {
         return {
           milliseconds: value * pattern.multiplier,
           expression: trimmed,
-          unit: pattern.multiplier === 1 ? 'ms' :
-                pattern.multiplier === 1000 ? 's' :
-                pattern.multiplier === 60 * 1000 ? 'm' :
-                pattern.multiplier === 60 * 60 * 1000 ? 'h' : 'd',
+          unit:
+            pattern.multiplier === 1
+              ? 'ms'
+              : pattern.multiplier === 1000
+                ? 's'
+                : pattern.multiplier === 60 * 1000
+                  ? 'm'
+                  : pattern.multiplier === 60 * 60 * 1000
+                    ? 'h'
+                    : 'd',
           value,
         };
       }

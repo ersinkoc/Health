@@ -46,7 +46,10 @@ function clearIntervals(context?: object): void {
 interface RunnerContext extends HealthContext {
   runner: {
     run: (name: string, config: CheckConfig) => Promise<{ result: CheckResult; duration: number }>;
-    runAll: (checks: Map<string, CheckConfig>, options?: RunOptions) => Promise<Map<string, { result: CheckResult; duration: number }>>;
+    runAll: (
+      checks: Map<string, CheckConfig>,
+      options?: RunOptions
+    ) => Promise<Map<string, { result: CheckResult; duration: number }>>;
   };
   intervalParser: IntervalParser;
 }
@@ -245,10 +248,30 @@ function recordResult(
 }
 
 function updateMetrics(
-  metrics: { success: number; failure: number; avgLatency: number; lastLatency: number; lastStatus: 'healthy' | 'unhealthy' | 'degraded' } | undefined,
+  metrics:
+    | {
+        success: number;
+        failure: number;
+        avgLatency: number;
+        lastLatency: number;
+        lastStatus: 'healthy' | 'unhealthy' | 'degraded';
+      }
+    | undefined,
   result: CheckResult
-): { success: number; failure: number; avgLatency: number; lastLatency: number; lastStatus: 'healthy' | 'unhealthy' | 'degraded' } {
-  const was = metrics || { success: 0, failure: 0, avgLatency: 0, lastLatency: 0, lastStatus: 'healthy' as const };
+): {
+  success: number;
+  failure: number;
+  avgLatency: number;
+  lastLatency: number;
+  lastStatus: 'healthy' | 'unhealthy' | 'degraded';
+} {
+  const was = metrics || {
+    success: 0,
+    failure: 0,
+    avgLatency: 0,
+    lastLatency: 0,
+    lastStatus: 'healthy' as const,
+  };
 
   const latency = result.latency || 0;
   const isSuccess = result.status === 'healthy';
@@ -256,7 +279,9 @@ function updateMetrics(
   return {
     success: was.success + (isSuccess ? 1 : 0),
     failure: was.failure + (isSuccess ? 0 : 1),
-    avgLatency: Math.round((was.avgLatency * (was.success + was.failure) + latency) / (was.success + was.failure + 1)),
+    avgLatency: Math.round(
+      (was.avgLatency * (was.success + was.failure) + latency) / (was.success + was.failure + 1)
+    ),
     lastLatency: latency,
     lastStatus: result.status,
   };
@@ -278,7 +303,10 @@ function updateMetrics(
  * kernel.use(myRunnerPlugin);
  * ```
  */
-export function runnerPluginWithOptions(options: { timeout?: number; retries?: number }): Plugin<HealthContext> {
+export function runnerPluginWithOptions(options: {
+  timeout?: number;
+  retries?: number;
+}): Plugin<HealthContext> {
   return {
     name: 'runner',
     version: '1.0.0',

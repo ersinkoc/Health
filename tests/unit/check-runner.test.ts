@@ -3,7 +3,12 @@
  */
 
 import { describe, it, expect, beforeEach } from 'vitest';
-import { type CheckRunner, createCheckRunner, simpleCheck, runChecks } from '../../src/core/check-runner.js';
+import {
+  type CheckRunner,
+  createCheckRunner,
+  simpleCheck,
+  runChecks,
+} from '../../src/core/check-runner.js';
 import type { CheckConfig, CheckHandler } from '../../src/types.js';
 
 describe('CheckRunner', () => {

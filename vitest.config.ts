@@ -19,9 +19,9 @@ export default defineConfig({
         '*.config.*',
         '**/*.d.ts',
         '**/dist/**',
-        'src/index.ts',           // Barrel file - just re-exports
-        'src/types.ts',           // Type definitions only
-        'src/plugins/index.ts',   // Plugin barrel file
+        'src/index.ts', // Barrel file - just re-exports
+        'src/types.ts', // Type definitions only
+        'src/plugins/index.ts', // Plugin barrel file
       ],
       thresholds: {
         lines: 99,

@@ -20,16 +20,15 @@ const MAX_TIMER_DELAY = 2_147_483_647;
  * const result = await timeout(fetchData(), 5000, new Error('Request timed out'));
  * ```
  */
-export function timeout<T>(
-  promise: Promise<T>,
-  ms: number,
-  error?: Error
-): Promise<T> {
+export function timeout<T>(promise: Promise<T>, ms: number, error?: Error): Promise<T> {
   return new Promise((resolve, reject) => {
     // Larger delays (and Infinity) would overflow the timer and fire after 1ms.
-    const timer = setTimeout(() => {
-      reject(error || new Error(`Promise timed out after ${ms}ms`));
-    }, Math.min(ms, MAX_TIMER_DELAY));
+    const timer = setTimeout(
+      () => {
+        reject(error || new Error(`Promise timed out after ${ms}ms`));
+      },
+      Math.min(ms, MAX_TIMER_DELAY)
+    );
 
     promise
       .then(resolve)
@@ -104,7 +103,14 @@ export async function retry<T>(
     onRetry?: (error: Error, attempt: number) => void;
   }
 ): Promise<T> {
-  const { maxAttempts, baseDelay, maxDelay = Infinity, factor = 2, jitter = false, onRetry } = options;
+  const {
+    maxAttempts,
+    baseDelay,
+    maxDelay = Infinity,
+    factor = 2,
+    jitter = false,
+    onRetry,
+  } = options;
 
   let lastError: Error | undefined;
 
@@ -392,9 +398,7 @@ export function promisify<T, A>(
   fn: (a: A, b: (error: Error | null, result?: T) => void) => void
 ): (a: A) => Promise<T>;
 
-export function promisify<T>(
-  fn: (...args: never[]) => void
-): (...args: unknown[]) => Promise<T> {
+export function promisify<T>(fn: (...args: never[]) => void): (...args: unknown[]) => Promise<T> {
   return (...args: unknown[]): Promise<T> => {
     return new Promise((resolve, reject) => {
       (fn as (...a: unknown[]) => void)(...args, (error: Error | null, result?: T) => {
@@ -464,9 +468,7 @@ export async function reduceAsync<T, R>(
  * else console.log(result);
  * ```
  */
-export async function toResult<T>(
-  promise: Promise<T>
-): Promise<[Error | null, T | undefined]> {
+export async function toResult<T>(promise: Promise<T>): Promise<[Error | null, T | undefined]> {
   try {
     const result = await promise;
     return [null, result];
@@ -506,9 +508,7 @@ export function safe<T, Args extends unknown[]>(
  * // Returns undefined if fetchData throws
  * ```
  */
-export async function swallow<T>(
-  promise: Promise<T>
-): Promise<T | undefined> {
+export async function swallow<T>(promise: Promise<T>): Promise<T | undefined> {
   try {
     return await promise;
   } catch {

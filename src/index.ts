@@ -47,7 +47,12 @@ import { serve, createServer } from './core/server.js';
 import { createCheckRunner, runChecks, simpleCheck } from './core/check-runner.js';
 import { createAggregator } from './core/aggregator.js';
 import { createRouter, Router } from './core/router.js';
-import { IntervalParser, intervalParser, parseInterval, formatInterval } from './core/interval-parser.js';
+import {
+  IntervalParser,
+  intervalParser,
+  parseInterval,
+  formatInterval,
+} from './core/interval-parser.js';
 import { Kernel, createHealthKernel } from './kernel.js';
 
 // Core plugins
@@ -185,10 +190,7 @@ export const health = {
    * console.log(result.status); // 'healthy' | 'degraded' | 'unhealthy'
    * ```
    */
-  checkRemote: async (
-    url: string,
-    options?: RemoteCheckOptions
-  ): Promise<RemoteCheckResult> => {
+  checkRemote: async (url: string, options?: RemoteCheckOptions): Promise<RemoteCheckResult> => {
     const startTime = Date.now();
     const controller = new AbortController();
     const timeoutMs = options?.timeout ?? 5000;
