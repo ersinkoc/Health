@@ -180,7 +180,7 @@ describe('CLI Plugin Coverage', () => {
     it('should output version string', () => {
       const consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
       displayVersion();
-      expect(consoleSpy).toHaveBeenCalledWith('@oxog/health v1.3.1');
+      expect(consoleSpy).toHaveBeenCalledWith('@oxog/health v1.3.2');
       consoleSpy.mockRestore();
     });
   });
