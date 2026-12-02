@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Other methods than `GET`/`HEAD` (`POST`, `PUT`, `DELETE`, ...) on the health
+  endpoints answered `404 Not Found`, as if the endpoint did not exist. They now
+  answer `405 Method Not Allowed` with `Allow: GET, HEAD`; unknown paths still
+  answer `404`.
+- A check named `__proto__` was missing from the `checks` of the status output
+  (`/health`, `server.status()`, `health.check()`): assigning it replaced the
+  object's prototype instead of adding the key. With the runner plugin, a check
+  named `constructor` (or another `Object.prototype` member) got `NaN` metrics.
+  Such names now behave like any other; the output for other names is
+  unchanged.
 - `HEAD` requests to `/health`, `/ready`, `/live`, `/metrics` and `/status`
   answered `404`, so monitors and load balancers probing with `HEAD` saw a
   healthy service as down. `HEAD` is now answered like `GET` (same status and

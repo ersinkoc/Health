@@ -10,6 +10,7 @@ import type { RunOptions } from '../../core/check-runner.js';
 import { createCheckRunner } from '../../core/check-runner.js';
 import { IntervalParser } from '../../core/interval-parser.js';
 import { redactSecrets } from '../../errors.js';
+import { getOwn, setOwn } from '../../utils/object.js';
 
 // ============================================================================
 // Types
@@ -238,7 +239,7 @@ function recordResult(
     weight: config?.weight ?? result.weight,
   };
   context.results.set(name, stored);
-  context.metrics.checks[name] = updateMetrics(context.metrics.checks[name], stored);
+  setOwn(context.metrics.checks, name, updateMetrics(getOwn(context.metrics.checks, name), stored));
   // Feeds the history plugin and any other listener.
   context.events.emit('check:completed', { name, result: stored, duration });
 }

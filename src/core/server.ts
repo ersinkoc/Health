@@ -19,7 +19,7 @@ import { type CheckRunner, createCheckRunner } from './check-runner.js';
 import type { RunResult } from './check-runner.js';
 import { type Aggregator, createAggregator } from './aggregator.js';
 import { IntervalParser } from './interval-parser.js';
-import { json, text, notFound } from '../utils/http.js';
+import { json, text, notFound, error as httpError } from '../utils/http.js';
 import { mapLimit } from '../utils/promise.js';
 import { ServerError } from '../errors.js';
 import { formatPrometheusMetrics } from '../plugins/optional/metrics.js';
@@ -374,6 +374,12 @@ export class HealthServerImpl implements HealthServer {
     const handled = this.router.handle(req, res);
 
     if (!handled) {
+      // A known endpoint asked with another method: 405, not 404.
+      if (this.router.matchAny(req.url || '/')) {
+        res.setHeader('Allow', 'GET, HEAD');
+        httpError(res, 405, 'Method Not Allowed');
+        return;
+      }
       notFound(res, 'Not Found');
     }
   }

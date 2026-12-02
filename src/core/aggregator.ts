@@ -12,6 +12,7 @@ import type {
   ThresholdConfig,
 } from '../types.js';
 import type { RunResult } from './check-runner.js';
+import { setOwn } from '../utils/object.js';
 
 // ============================================================================
 // Default Thresholds
@@ -94,7 +95,7 @@ export class Aggregator {
       totalWeight += weight;
 
       // Create check status
-      checkStatuses[name] = this.createCheckStatus(result, runResult.duration);
+      setOwn(checkStatuses, name, this.createCheckStatus(result, runResult.duration));
     }
 
     // Calculate overall score
@@ -145,7 +146,7 @@ export class Aggregator {
       weightedScore += (checkScore * weight) / 100;
       totalWeight += weight;
 
-      checkStatuses[name] = this.createSimpleCheckStatus(result);
+      setOwn(checkStatuses, name, this.createSimpleCheckStatus(result));
     }
 
     const overallScore = totalWeight > 0

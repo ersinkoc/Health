@@ -5,9 +5,11 @@
  * Servers bind to 127.0.0.1 on an ephemeral port.
  */
 
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import http from 'node:http';
-import { serve, createServer, createCheckRunner } from '../../src/index.js';
+import { serve, createServer, createCheckRunner, health } from '../../src/index.js';
+import { createHealthKernel } from '../../src/kernel.js';
+import { runnerPlugin } from '../../src/plugins/core/runner.js';
 import { ServerError } from '../../src/errors.js';
 import type { HealthServer, ServeOptions } from '../../src/types.js';
 
@@ -15,6 +17,7 @@ interface Reply {
   status: number;
   body: string;
   type: string | undefined;
+  allow?: string | undefined;
 }
 
 function request(port: number, method: string, path: string): Promise<Reply> {
@@ -24,7 +27,12 @@ function request(port: number, method: string, path: string): Promise<Reply> {
       res.setEncoding('utf8');
       res.on('data', (chunk: string) => (body += chunk));
       res.on('end', () =>
-        resolve({ status: res.statusCode ?? 0, body, type: res.headers['content-type'] })
+        resolve({
+          status: res.statusCode ?? 0,
+          body,
+          type: res.headers['content-type'],
+          allow: res.headers['allow'],
+        })
       );
     });
     req.on('error', reject);
@@ -128,6 +136,75 @@ describe('check timeouts above the timer limit', () => {
       await new Promise((resolve) => setTimeout(resolve, 20));
       gate.resolve(true);
       expect((await run).result.status).toBe('healthy');
+    }
+  });
+});
+
+describe('unsupported methods', () => {
+  it('answer 405 with an Allow header on known endpoints and 404 elsewhere', async () => {
+    const server = await start({ checks: { ok: () => true } });
+    for (const method of ['POST', 'PUT', 'DELETE']) {
+      for (const path of ['/health', '/ready', '/live', '/metrics', '/status']) {
+        const reply = await request(server.port, method, path);
+        expect(reply.status).toBe(405);
+        expect(reply.allow).toBe('GET, HEAD');
+        expect(JSON.parse(reply.body)).toEqual({ error: 'Method Not Allowed', status: 405 });
+      }
+    }
+    expect((await request(server.port, 'POST', '/missing')).status).toBe(404);
+    expect((await request(server.port, 'OPTIONS', '/health')).status).toBe(204);
+  });
+});
+
+describe('checks named like Object.prototype members', () => {
+  function protoChecks(): Record<string, () => boolean> {
+    const checks: Record<string, () => boolean> = { constructor: () => true };
+    Object.defineProperty(checks, '__proto__', {
+      value: () => false,
+      enumerable: true,
+      configurable: true,
+      writable: true,
+    });
+    return checks;
+  }
+
+  it('appear in the status output', async () => {
+    const server = await start({ retries: 0, checks: protoChecks() });
+    const reply = await request(server.port, 'GET', '/health');
+    const body = JSON.parse(reply.body) as { checks: Record<string, unknown> };
+    expect(Object.keys(body.checks).sort()).toEqual(['__proto__', 'constructor']);
+    expect(Object.getOwnPropertyDescriptor(body.checks, '__proto__')?.value).toMatchObject({
+      status: 'unhealthy',
+    });
+
+    const oneShot = await health.check({ checks: protoChecks() });
+    expect(Object.keys(oneShot.checks).sort()).toEqual(['__proto__', 'constructor']);
+  });
+
+  it('get their own runner metrics', async () => {
+    vi.useFakeTimers();
+    try {
+      const kernel = createHealthKernel({
+        port: 0,
+        interval: 10,
+        retries: 0,
+        checks: { constructor: () => true },
+      });
+      (kernel.getContext() as unknown as { logger: unknown }).logger = {
+        info() {},
+        warn() {},
+        error() {},
+        debug() {},
+      };
+      kernel.use(runnerPlugin);
+      await kernel.init();
+      await vi.advanceTimersByTimeAsync(15);
+      expect(
+        Object.getOwnPropertyDescriptor(kernel.getContext().metrics.checks, 'constructor')?.value
+      ).toMatchObject({ success: 1, failure: 0 });
+      await kernel.destroy();
+    } finally {
+      vi.useRealTimers();
     }
   });
 });
