@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   second interval timer once the server started listening; the first one was
   never cleared, so the check kept running after `close()`. Scheduling a check
   now clears any timer it already had.
+- With the runner plugin, an interval check that was still running when
+  `kernel.destroy()` was called stored its result in `context.results` and
+  emitted `check:completed` (feeding the history plugin) after the kernel was
+  destroyed. Such late results are now dropped.
 
 ## [1.3.2] - 2026-12-02
 

@@ -210,8 +210,16 @@ function startIntervalChecks(context: RunnerContext): void {
       running = true;
       try {
         const result = await context.runner.run(name, config);
+        // A run that settles after the kernel was destroyed (its timer
+        // cleared) must not publish a result or a check:completed event.
+        if (!allIntervals.has(timer)) {
+          return;
+        }
         recordResult(context, name, result.result, result.duration);
       } catch (error) {
+        if (!allIntervals.has(timer)) {
+          return;
+        }
         // A failing check is recorded as unhealthy instead of keeping its
         // previous (possibly healthy) result.
         // runner.run only rejects with CheckTimeoutError / CheckFailedError.
