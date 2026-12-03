@@ -507,7 +507,14 @@ export class HealthServerImpl implements HealthServer {
    * Schedule the interval timer of one check.
    */
   private scheduleCheck(name: string, config: CheckConfig): void {
-    // register() unregisters (and clears the timer of) a previous check first.
+    // register() unregisters (and clears the timer of) a previous check first,
+    // but a check registered while start() is pending is scheduled again once
+    // the server is listening: never orphan the earlier timer.
+    const previous = this.checkIntervals.get(name);
+    if (previous) {
+      clearInterval(previous);
+      this.checkIntervals.delete(name);
+    }
     const ms = this.intervalMs(config);
     if (ms <= 0) {
       return;

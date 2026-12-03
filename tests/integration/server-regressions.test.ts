@@ -221,3 +221,20 @@ describe('basePath', () => {
     }
   });
 });
+
+describe('check registered while start() is pending', () => {
+  it('leaves no interval timer behind after close()', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    try {
+      const server = createServer({ port: 0, host: '127.0.0.1', interval: '1m' });
+      const started = server.start();
+      server.register('late', () => true);
+      await started;
+      expect(vi.getTimerCount()).toBe(1);
+      await server.close();
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

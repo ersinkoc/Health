@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A check registered with `register()` while `start()` was still pending got a
+  second interval timer once the server started listening; the first one was
+  never cleared, so the check kept running after `close()`. Scheduling a check
+  now clears any timer it already had.
+
 ## [1.3.2] - 2026-12-02
 
 ## [1.3.1] - 2026-12-02
