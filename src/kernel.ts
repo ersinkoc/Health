@@ -65,9 +65,11 @@ class DefaultEventBus implements EventBus {
   }
 
   once(event: string, handler: (data: unknown) => void): void {
-    const wrapper = (data: unknown) => {
-      handler(data);
+    // Unsubscribe first so a handler that throws still runs only once, and
+    // return its result so emit() can report an async handler's rejection.
+    const wrapper = (data: unknown): unknown => {
       this.off(event, wrapper);
+      return handler(data);
     };
     this.on(event, wrapper);
   }
@@ -77,7 +79,14 @@ class DefaultEventBus implements EventBus {
     if (handlers) {
       for (const handler of handlers) {
         try {
-          handler(data);
+          const result: unknown = handler(data);
+          // An async handler's rejection is reported like a synchronous throw
+          // instead of escaping as an unhandled rejection.
+          if (result && typeof (result as PromiseLike<unknown>).then === 'function') {
+            (result as PromiseLike<unknown>).then(undefined, (error: unknown) => {
+              console.error(`Error in event handler for '${event}':`, error);
+            });
+          }
         } catch (error) {
           console.error(`Error in event handler for '${event}':`, error);
         }

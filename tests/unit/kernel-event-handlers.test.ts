@@ -54,3 +54,54 @@ describe('Kernel EventBus Multiple Handlers', () => {
     void kernel.destroy();
   });
 });
+
+describe('Kernel EventBus error handling', () => {
+  it('logs a rejecting async handler instead of leaving an unhandled rejection', async () => {
+    const unhandled: unknown[] = [];
+    const probe = (reason: unknown): void => {
+      unhandled.push(reason);
+    };
+    process.on('unhandledRejection', probe);
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const kernel = createHealthKernel({ port: 0 });
+      const failure = new Error('listener failed');
+      kernel.on('check:completed', async () => {
+        throw failure;
+      });
+      kernel.getContext().events.once('check:completed', async () => {
+        throw failure;
+      });
+
+      kernel.emit('check:completed', { name: 'db' });
+      await new Promise((resolve) => setTimeout(resolve, 10));
+
+      expect(spy).toHaveBeenCalledTimes(2);
+      expect(spy).toHaveBeenCalledWith("Error in event handler for 'check:completed':", failure);
+      expect(unhandled).toEqual([]);
+      await kernel.destroy();
+    } finally {
+      spy.mockRestore();
+      process.off('unhandledRejection', probe);
+    }
+  });
+
+  it('runs a once() handler a single time even when it throws', async () => {
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const kernel = createHealthKernel({ port: 0 });
+      const handler = vi.fn(() => {
+        throw new Error('once failed');
+      });
+      kernel.getContext().events.once('evt', handler);
+
+      kernel.emit('evt', 1);
+      kernel.emit('evt', 2);
+
+      expect(handler).toHaveBeenCalledTimes(1);
+      await kernel.destroy();
+    } finally {
+      spy.mockRestore();
+    }
+  });
+});
