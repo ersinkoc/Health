@@ -324,18 +324,35 @@ describe('HTTP endpoints', () => {
 
 describe('result sharing (thundering herd) and caching', () => {
   it('concurrent requests share one run of the checks', async () => {
+    // The check stays pending until the server has received all 20 requests,
+    // so the test does not depend on how fast a loaded machine delivers them.
     let calls = 0;
+    let gated = false;
+    const waiting: Array<() => void> = [];
+    const release = (): void => waiting.splice(0).forEach((resolve) => resolve());
     const server = await start({
       checks: {
         slow: async () => {
           calls++;
-          await sleep(40);
+          if (gated) await new Promise<void>((resolve) => waiting.push(resolve));
           return true;
         },
       },
     });
     await sleep(80);
     calls = 0;
+    gated = true;
+    let received = 0;
+    const emit = http.Server.prototype.emit;
+    vi.spyOn(http.Server.prototype, 'emit').mockImplementation(function (
+      this: http.Server,
+      event: string | symbol,
+      ...args: unknown[]
+    ) {
+      const result = emit.call(this, event, ...args);
+      if (event === 'request' && ++received === 20) setImmediate(() => release());
+      return result;
+    });
     const replies = await Promise.all(
       Array.from({ length: 20 }, () => get(server.port, '/health'))
     );
