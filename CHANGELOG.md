@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.5] - 2026-12-04
+
 ### Fixed
 
 - The kernel event bus (`kernel.on()`, `context.events.on()` / `once()`) logged a listener that threw, but a listener that returned a rejected promise, such as `kernel.on('check:completed', async (data) => save(data))` with a failing `save`, escaped as an unhandled promise rejection, which stops the process on Node 15 and later. Async listener rejections are now logged like synchronous throws.

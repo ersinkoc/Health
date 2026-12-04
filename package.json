@@ -1,6 +1,6 @@
 {
   "name": "@oxog/health",
-  "version": "1.3.4",
+  "version": "1.3.5",
   "description": "Zero-dependency health check server with Kubernetes-compatible probes and metrics exposure",
   "type": "module",
   "main": "./dist/index.cjs",
