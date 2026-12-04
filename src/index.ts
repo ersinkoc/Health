@@ -94,6 +94,9 @@ export type {
 // Health Object
 // ============================================================================
 
+/** Longest setTimeout delay; larger ones (and Infinity) fire after ~1 ms. */
+const MAX_TIMER_DELAY = 2_147_483_647;
+
 /**
  * Main health check API object.
  *
@@ -194,7 +197,8 @@ export const health = {
     const startTime = Date.now();
     const controller = new AbortController();
     const timeoutMs = options?.timeout ?? 5000;
-    const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+    // Capped: a longer timeout (or Infinity) would abort the request at once.
+    const timeoutId = setTimeout(() => controller.abort(), Math.min(timeoutMs, MAX_TIMER_DELAY));
     const doFetch = options?.fetch ?? fetch;
 
     try {

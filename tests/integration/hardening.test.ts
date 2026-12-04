@@ -450,6 +450,28 @@ describe('remote checks', () => {
       await new Promise<void>((r) => stall.close(() => r()));
     }
   });
+
+  it('does not abort at once for a timeout above the timer range (Infinity, 30 days)', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    // Answers after 50 ms unless aborted
+    const slowFetch = ((_url: string, init?: RequestInit) =>
+      new Promise<Response>((resolve, reject) => {
+        const timer = setTimeout(
+          () => resolve(new Response('{"status":"healthy"}', { status: 200 })),
+          50
+        );
+        init?.signal?.addEventListener('abort', () => {
+          clearTimeout(timer);
+          reject(new Error('aborted'));
+        });
+      })) as typeof fetch;
+    for (const timeout of [Infinity, 30 * 24 * 3600 * 1000]) {
+      const pending = health.checkRemote('http://service/health', { timeout, fetch: slowFetch });
+      await vi.advanceTimersByTimeAsync(50);
+      expect((await pending).status).toBe('healthy');
+    }
+    vi.useRealTimers();
+  });
 });
 
 describe('kernel plugins', () => {
