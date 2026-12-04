@@ -74,6 +74,12 @@ dependency holds a request up for at most `timeout` ms. Passwords in URLs
 (`postgres://user:***@host`) and `password=`/`token=`-style values are redacted
 from error messages before they are returned; stack traces are never returned.
 
+Errors thrown by your other callbacks: a kernel event listener (`kernel.on(...)`) that throws
+or rejects is logged with `console.error` and the other listeners still run; a plugin's failing
+`onInit` or `onDestroy` is passed to its `onError` (`onInit` also rejects `kernel.init()`, and
+`destroy()` carries on, logging the failure when the plugin has no `onError`); a router handler
+that throws or rejects is logged and answered with `500`.
+
 ### Status and score
 
 Each check scores 100 (healthy), 50 (degraded) or 0 (unhealthy). The overall

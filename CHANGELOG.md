@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- A plugin's `onError` hook ("called on error in this plugin") was never called: a failing `onInit` only rejected `kernel.init()` and a failing `onDestroy` was only logged. Both are now passed to the plugin's `onError`; `kernel.init()` still rejects with the `PluginError`, and `destroy()` still destroys the other plugins (it logs the failure when the plugin has no `onError`). An `onError` that itself throws or rejects is logged.
+
 ## [1.3.5] - 2026-12-04
 
 ### Fixed

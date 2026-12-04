@@ -234,12 +234,35 @@ export class Kernel<TContext = HealthContext> implements HealthKernel<TContext> 
         }
       } catch (error) {
         const err = error instanceof Error ? error : new Error(String(error));
+        this.notifyPluginError(plugin, err);
         throw new PluginError(plugin.name, err);
       }
     }
 
     this.initialized = true;
     this.logger.info('Kernel initialized successfully');
+  }
+
+  /**
+   * Pass a plugin's own failure to its `onError`. A throw from `onError` (or
+   * the rejection of an async one) is logged, not rethrown: it must not
+   * replace the original error or stop destroy().
+   */
+  private notifyPluginError(plugin: Plugin<TContext>, error: Error): void {
+    if (!plugin.onError) {
+      return;
+    }
+    const report = (handlerError: unknown): void => {
+      this.logger.error(`Error in onError of plugin '${plugin.name}':`, handlerError);
+    };
+    try {
+      const result: unknown = plugin.onError(error);
+      if (result && typeof (result as PromiseLike<unknown>).then === 'function') {
+        (result as PromiseLike<unknown>).then(undefined, report);
+      }
+    } catch (handlerError) {
+      report(handlerError);
+    }
   }
 
   /**
@@ -263,7 +286,12 @@ export class Kernel<TContext = HealthContext> implements HealthKernel<TContext> 
         }
       } catch (error) {
         const err = error instanceof Error ? error : new Error(String(error));
-        this.logger.error(`Error destroying plugin '${plugin.name}':`, err);
+        // Nobody can catch it (destroy() goes on): the plugin's onError, or the log
+        if (plugin.onError) {
+          this.notifyPluginError(plugin, err);
+        } else {
+          this.logger.error(`Error destroying plugin '${plugin.name}':`, err);
+        }
       }
     }
 
