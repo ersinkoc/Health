@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.4] - 2026-12-04
+
 ### Fixed
 
 - `health.checkRemote(url, { timeout })` passed the timeout straight to `setTimeout`, which fires delays above 2^31 - 1 ms (about 24.8 days) at once, so `timeout: Infinity` or a 30-day timeout aborted the request after about 1 ms and reported a healthy service as `Request timed out after Infinityms`. The timer is now capped at 2^31 - 1 ms, as the check intervals already were.
